@@ -21,7 +21,14 @@ from .zone_collection import (
     discover_zone_collections,
     resolve_collection_members,
 )
-from .config import Config, GroupConfig, ZoneConfig, public_path, resolve_group_zone_ids
+from .config import (
+    Config,
+    GroupConfig,
+    ZoneConfig,
+    map_reference_path,
+    public_path,
+    resolve_group_zone_ids,
+)
 from .content import classify
 from .images import (
     InvalidImageError,
@@ -1453,7 +1460,7 @@ class PasteService:
             if zone is None or destination is None:
                 raise ServiceError("unknown_zone", f"unknown zone: {zid}")
         reference_path = destination.reference_path(item.filename)
-        return {
+        payload = {
             "id": item.filename,
             "filename": item.filename,
             "created_at": item.created_at.isoformat(timespec="microseconds"),
@@ -1483,3 +1490,13 @@ class PasteService:
             ),
             "reference": f"{zone.reference_prefix}{reference_path}{zone.reference_suffix}",
         }
+        container_path = map_reference_path(
+            reference_path,
+            zone.reference_path_map_from,
+            zone.reference_path_map_to,
+        )
+        if container_path is not None:
+            payload["container_reference"] = (
+                f"{zone.reference_prefix}{container_path}{zone.reference_suffix}"
+            )
+        return payload

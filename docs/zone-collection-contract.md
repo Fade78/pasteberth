@@ -2,8 +2,8 @@
 
 Status: implemented contract. This document describes `[[zone_collection]]`
 and the sidecar storage used by the zones it discovers. Changes marked
-Changes since `2.1.29` are marked **Unreleased**; the runtime version is
-`2.1.29`.
+Changes since `2.1.30` are marked **Unreleased**; the runtime version is
+`2.1.30`.
 
 For a setup walkthrough, see [provisioning](provisioning.md) and the
 [project-zones recipe](recipes/project-zones.md). This page is the detailed
@@ -59,7 +59,7 @@ IDs after that prefix.
 ```toml
 [[zone_collection]]
 id = "@repositories"
-base_directory = "/home/me/Depots"
+base_directory = "/home/agent/data"
 pattern = "^[^/]+/work/exchange$"
 max_depth = 4
 label_mode = "git-or-relative"
@@ -68,6 +68,8 @@ file_group = "pasteberth"
 min_free_percent = 2.0
 reference_prefix = "@"
 reference_suffix = ""
+reference_path_map_from = "/home/agent/data"
+reference_path_map_to = "/opt"
 reference_list_prefix = ""
 reference_list_suffix = ""
 reference_separator = ","
@@ -97,6 +99,8 @@ layout = "tab"
 | `min_free_percent` | `2.0` | Minimum free-space reserve on the filesystem. |
 | `reference_prefix` | `@` | Prefix for one returned filesystem reference. |
 | `reference_suffix` | empty | Suffix for one returned filesystem reference. |
+| `reference_path_map_from` | none | Optional absolute server-side path prefix; must be paired with `reference_path_map_to`. |
+| `reference_path_map_to` | none | Absolute POSIX consumer path prefix. Matching is on a complete path-component boundary. |
 | `reference_list_prefix` | empty | Prefix for a copied reference list. |
 | `reference_list_suffix` | empty | Suffix for a copied reference list. |
 | `reference_separator` | `,` | Separator for a copied reference list. |
@@ -105,6 +109,12 @@ layout = "tab"
 
 The old collection-to-group options do not exist. A collection is reusable and
 does not own a group.
+
+For a configured path mapping, the API continues to return the server-side
+`reference` and adds `container_reference` when an item falls under the source
+prefix. The Web UI uses that mapped value for display and copying; the normal
+`reference_prefix` and `reference_suffix` wrap both forms. The mapping does not
+change filesystem access or storage.
 
 The server process must have read, write, and execute permission on a
 collection's directories. Read and execute are enough to discover and inspect

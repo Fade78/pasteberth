@@ -1192,6 +1192,41 @@ test("colle une image et ouvre son aperçu au clavier", async ({ page }) => {
   await page.getByRole("button", { name: "Close" }).click();
 });
 
+test("copie la référence mappée pour l'espace de montage du conteneur", async ({ page, request }) => {
+  await resetServer(request);
+  await deferClipboard(page);
+  await page.route("**/api/zones/default/items", async route => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    const item = await response.json();
+    item.container_reference = `@/opt/exchange/${item.filename}`;
+    await route.fulfill({ response, json: item });
+  });
+  await openApp(page);
+  await page.getByRole("button", { name: "Select zone Default" }).click();
+  await dispatchPaste(page);
+
+  const defaultZone = page.locator('[data-zone="default"]');
+  await expect(defaultZone.locator(".latest")).toBeVisible();
+  const filename = await defaultZone.locator(".fname").textContent();
+  const mappedReference = `@/opt/exchange/${filename}`;
+  await expect(defaultZone.locator(".ref")).toHaveText(mappedReference);
+  await page.waitForFunction(() => window.__clipboardWrites.length === 1);
+  expect(await page.evaluate(() => window.__clipboardWrites[0].text)).toBe(mappedReference);
+  await page.evaluate(() => window.__clipboardWrites[0].resolve(true));
+
+  await defaultZone.getByRole("button", { name: "Copy link" }).click();
+  await page.waitForFunction(() => window.__clipboardWrites.length === 2);
+  expect(await page.evaluate(() => window.__clipboardWrites[1].text)).toBe(mappedReference);
+  await page.evaluate(() => window.__clipboardWrites[1].resolve(true));
+
+  await defaultZone.locator(".thumb-big").press("Enter");
+  await expect(page.locator("#pv-ref")).toHaveText(mappedReference);
+});
+
 test("agrandit une image dans l'aperçu sans dépasser quatre fois sa taille native", async ({ page }) => {
   const base64 = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -1221,7 +1256,18 @@ test("agrandit une image dans l'aperçu sans dépasser quatre fois sa taille nat
   await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(100);
   const dimensions = await image.evaluate(img => {
     const bounds = img.getBoundingClientRect();
-    const maxWidth = Math.max(1, Math.min(window.innerWidth * 0.92, 1100) - 26);
+    const dialogStyle = window.getComputedStyle(document.getElementById("pv"));
+    const horizontalChrome = [
+      dialogStyle.paddingLeft,
+      dialogStyle.paddingRight,
+      dialogStyle.borderLeftWidth,
+      dialogStyle.borderRightWidth,
+    ].reduce((total, value) => total + (Number.parseFloat(value) || 0), 0);
+    const maxWidth = Math.max(
+      1,
+      (Number.parseFloat(dialogStyle.maxWidth) || window.innerWidth * 0.92)
+        - horizontalChrome,
+    );
     const maxHeight = Math.max(1, window.innerHeight * 0.68);
     const scale = Math.min(4, maxWidth / img.naturalWidth, maxHeight / img.naturalHeight);
     return {
@@ -1285,6 +1331,58 @@ test("utilise la hauteur disponible du dialogue pour une image pleine résolutio
   expect(dimensions.dialogScrollHeight).toBeLessThanOrEqual(dimensions.dialogHeight + 1);
   expect(dimensions.imageHeight + dimensions.toolbarHeight)
     .toBeLessThan(dimensions.dialogHeight);
+  await page.getByRole("button", { name: "Close" }).click();
+});
+
+test("le preview panoramique utilise la largeur disponible sur écran large", async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 1323 });
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1920;
+    canvas.height = 540;
+    const context = canvas.getContext("2d");
+    const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, "#1d4ed8");
+    gradient.addColorStop(1, "#f59e0b");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png").split(",", 2)[1];
+  });
+  const upload = await page.request.post("/api/zones/default/items", {
+    multipart: {
+      file: {
+        name: "panorama.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(base64, "base64"),
+      },
+      preserve_name: "1",
+    },
+  });
+  expect(upload.ok()).toBe(true);
+
+  await openApp(page);
+  await page.locator('[data-zone="default"] .zoom-btn').click();
+  const image = page.locator("#pv-img");
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(1920);
+  const layout = await page.evaluate(() => {
+    const imageElement = document.getElementById("pv-img");
+    const dialog = document.getElementById("pv");
+    return {
+      imageWidth: imageElement.getBoundingClientRect().width,
+      imageHeight: imageElement.getBoundingClientRect().height,
+      naturalWidth: imageElement.naturalWidth,
+      naturalHeight: imageElement.naturalHeight,
+      dialogWidth: dialog.getBoundingClientRect().width,
+    };
+  });
+  expect(layout.dialogWidth).toBeGreaterThan(1100);
+  expect(layout.imageWidth).toBeGreaterThan(1100);
+  expect(layout.imageWidth / layout.imageHeight).toBeCloseTo(
+    layout.naturalWidth / layout.naturalHeight,
+    2,
+  );
+  expect(layout.imageWidth / layout.naturalWidth).toBeLessThanOrEqual(4);
   await page.getByRole("button", { name: "Close" }).click();
 });
 

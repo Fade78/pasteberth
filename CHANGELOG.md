@@ -4,6 +4,18 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.30] - 2026-10-17
+
+### Container References
+
+- optionally map a zone's host path prefix to a container path; the Web UI copies
+  the mapped reference while the API retains the canonical host reference.
+
+### Image Preview Sizing
+
+- let wide-screen previews use the available viewport width instead of a fixed
+  1100-pixel dialog cap.
+
 ## [2.1.29] - 2026-10-10
 
 ### Managed Transfers

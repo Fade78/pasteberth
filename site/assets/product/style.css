@@ -1155,7 +1155,7 @@ dialog#pv {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius);
   padding: 12px;
-  max-width: min(92vw, 1100px);
+  max-width: 92vw;
   max-height: 92vh;
   overflow: auto;
 }

@@ -155,12 +155,16 @@ identity cannot pin the listed version. A stdout-report failure after local
 publication is a distinct outcome, not rollback. This is not an SFTP deployer,
 build service, or whole-zone snapshot API.
 
-Zone responses and publication results carry server-side references. Per-zone
-`reference_prefix`, `reference_suffix`, and list-format settings adapt those
-strings to consuming tools. For example, backticks or `@` can delimit a path;
-they are not shell syntax to execute blindly, URL generation, or access grants.
-The consumer must see the referenced file at that path with suitable permissions.
-Use authenticated download when it does not share that filesystem namespace.
+Zone responses and publication results carry the canonical server-side
+`reference`. A zone may also define `reference_path_map_from` and
+`reference_path_map_to` to add a `container_reference` for a mounted path
+namespace; the Web UI then displays and copies the mapped reference when it
+matches. `reference_prefix`, `reference_suffix`, and list-format settings
+continue to adapt the returned strings. For example, backticks or `@` can
+delimit a path; they are not shell syntax to execute blindly, URL generation,
+or access grants. The consumer must see the referenced file at that path with
+suitable permissions. Use authenticated download when it does not share that
+filesystem namespace.
 
 Groups select views, not security boundaries. Do not use a group to isolate
 clients or treat creation-method metadata as proof of producer identity. See

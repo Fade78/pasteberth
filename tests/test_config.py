@@ -15,6 +15,7 @@ from PasteBerth.runtime.config import (
     default_storage_path,
     is_loopback_address,
     load_config,
+    map_reference_path,
     prepare_directories,
     parse_size,
     public_path,
@@ -128,6 +129,69 @@ class TestParsing(unittest.TestCase):
             )
         )
         self.assertEqual(cfg.zones["plain"].reference_prefix, "")
+
+    def test_reference_path_mapping_is_optional_and_segment_aware(self):
+        source = self.tmp / "host" / "data"
+        cfg = load_config(
+            write_config(
+                self.tmp,
+                zones=[{
+                    "id": "mapped",
+                    "directory": str(source / "exchange"),
+                    "reference_path_map_from": str(source),
+                    "reference_path_map_to": "/opt",
+                }],
+            )
+        )
+        zone = cfg.zones["mapped"]
+        self.assertEqual(zone.reference_path_map_from, str(source))
+        self.assertEqual(zone.reference_path_map_to, "/opt")
+        self.assertEqual(
+            map_reference_path(
+                str(source / "exchange" / "file.txt"),
+                zone.reference_path_map_from,
+                zone.reference_path_map_to,
+            ),
+            "/opt/exchange/file.txt",
+        )
+        self.assertIsNone(
+            map_reference_path(
+                str(source.parent / "database" / "file.txt"),
+                zone.reference_path_map_from,
+                zone.reference_path_map_to,
+            )
+        )
+        self.assertIsNone(map_reference_path("/unmapped/file.txt", None, None))
+
+    def test_reference_path_mapping_requires_valid_absolute_prefixes(self):
+        valid_source = str(self.tmp / "host")
+        invalid_mappings = (
+            ({"reference_path_map_from": valid_source}, "must be set together"),
+            (
+                {"reference_path_map_from": "relative", "reference_path_map_to": "/opt"},
+                "must be an absolute host path",
+            ),
+            (
+                {"reference_path_map_from": valid_source, "reference_path_map_to": "opt"},
+                "must be an absolute POSIX path",
+            ),
+            (
+                {"reference_path_map_from": valid_source, "reference_path_map_to": "/opt/../root"},
+                "without '..'",
+            ),
+        )
+        for mapping, error in invalid_mappings:
+            with self.subTest(mapping=mapping), self.assertRaisesRegex(ConfigError, error):
+                load_config(
+                    write_config(
+                        self.tmp,
+                        zones=[{
+                            "id": "mapped",
+                            "directory": str(self.tmp / "mapped"),
+                            **mapping,
+                        }],
+                    )
+                )
 
     def test_format_liste_et_zip_configurables(self):
         cfg = load_config(

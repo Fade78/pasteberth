@@ -670,6 +670,32 @@ label_mode = \"first-directory\"
 
         self.assertEqual(cfg.zone_collections[0].label_mode, "first-directory")
 
+    def test_collection_reference_mapping_reaches_discovered_zones(self):
+        (self.tmp / "repo").mkdir()
+        cfg = self._load(
+            f"""listen_address = "127.0.0.1"
+allowed_hosts = ["localhost"]
+allow_unauthenticated_local = true
+
+[[zone_collection]]
+id = "@repositories"
+base_directory = {str(self.tmp)!r}
+pattern = "^repo$"
+reference_path_map_from = {str(self.tmp)!r}
+reference_path_map_to = "/workspace"
+"""
+        )
+
+        candidates, diagnostics = discover_zone_collections(cfg.zone_collections)
+
+        self.assertEqual(diagnostics, [])
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(
+            candidates[0].zone.reference_path_map_from,
+            str(self.tmp),
+        )
+        self.assertEqual(candidates[0].zone.reference_path_map_to, "/workspace")
+
     def test_collection_est_sidecar_et_convertit_ancienne_limite(self):
         common = f"""listen_address = \"127.0.0.1\"
 allowed_hosts = [\"localhost\"]

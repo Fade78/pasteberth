@@ -1277,8 +1277,7 @@
     ].reduce((total, value) => total + (Number.parseFloat(value) || 0), 0);
     const maxWidth = Math.max(
       1,
-      (Number.parseFloat(dialogStyle.maxWidth) || window.innerWidth * 0.92)
-        - horizontalChrome,
+      (Number.parseFloat(dialogStyle.maxWidth) || window.innerWidth * 0.92) - horizontalChrome,
     );
     const maxHeight = Math.max(
       1,
@@ -1332,6 +1331,12 @@
     ]);
   }
 
+  function referenceForItem(item) {
+    return item && typeof item.container_reference === "string"
+      ? item.container_reference
+      : item?.reference;
+  }
+
   function itemDetails(zoneId, item) {
     const details = [
       `Name: ${item.filename}`,
@@ -1344,7 +1349,8 @@
       details.splice(3, 0, `Dimensions: ${item.width}×${item.height}`);
     }
     if (item.format) details.splice(3, 0, `Format: ${item.format.toUpperCase()}`);
-    if (state.showFullPath && item.reference) details.push(`Reference: ${item.reference}`);
+    const reference = referenceForItem(item);
+    if (state.showFullPath && reference) details.push(`Reference: ${reference}`);
     if (item.comment) details.push(`Comment: ${item.comment}`);
     return details.join("\n");
   }
@@ -1469,7 +1475,7 @@
     const prefix = zone.reference_list_prefix ?? "";
     const suffix = zone.reference_list_suffix ?? "";
     const separator = zone.reference_separator ?? ",";
-    return `${prefix}${items.map(item => item.reference).join(separator)}${suffix}`;
+    return `${prefix}${items.map(referenceForItem).join(separator)}${suffix}`;
   }
 
   async function copySelectedLinks(zone) {
@@ -1955,8 +1961,8 @@
     const ref = state.showFullPath ? document.createElement("code") : null;
     if (ref) {
       ref.className = "ref";
-      ref.title = item.reference;
-      ref.textContent = item.reference;
+      ref.title = referenceForItem(item);
+      ref.textContent = referenceForItem(item);
     }
     const dims = document.createElement("span");
     dims.className = "dims";
@@ -2089,7 +2095,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "copy-btn";
-    btn.dataset.ref = item.reference;
+    btn.dataset.ref = referenceForItem(item);
     btn.textContent = "Copy link";
     const copyStatus = document.createElement("span");
     copyStatus.className = "copy-status";
@@ -2133,7 +2139,7 @@
           ? `Enlarge the image ${item.filename}`
           : `Preview ${item.filename}`,
       );
-      zoom.dataset.ref = item.reference;
+      zoom.dataset.ref = referenceForItem(item);
       zoom.dataset.preview = item.content_url;
       zoom.dataset.kind = item.kind;
       zoom.dataset.filename = item.filename;
@@ -3521,8 +3527,8 @@
       if (notify) {
         const contentLabel = item.kind === "image" ? "Image" : "Content";
         const uploaded = item.duplicate
-          ? `${contentLabel} already present (${shortRef(item.reference)})`
-          : `${contentLabel} uploaded (${shortRef(item.reference)})`;
+          ? `${contentLabel} already present (${shortRef(referenceForItem(item))})`
+          : `${contentLabel} uploaded (${shortRef(referenceForItem(item))})`;
         toast(retentionWarning ? `${retentionWarning}; ${uploaded}` : uploaded,
           retentionWarning ? "warning" : "info");
       }
@@ -3530,7 +3536,7 @@
         // Best-effort automatic copy: report failures explicitly; the Copy link
         // button remains available.
         const copyAttempt = beginCopyAttempt(zoneId, item.id);
-        writeClipboard(item.reference, { allowLegacyFallback: false }).then(ok => {
+        writeClipboard(referenceForItem(item), { allowLegacyFallback: false }).then(ok => {
           setCopyFeedback(zoneId, item.id, ok ? "copied" : "attention", copyAttempt);
         });
       }
@@ -3957,7 +3963,7 @@
       const item = itemForControl(zoomBtn);
       const zoneId = zoneForControl(zoomBtn);
       if (item && item.kind === "image") {
-        openPreview(item.content_url, item.reference, item.filename, zoneId, item.id);
+        openPreview(item.content_url, referenceForItem(item), item.filename, zoneId, item.id);
       } else if (item) openContentPreview(item, zoneId);
       return;
     }
@@ -3978,7 +3984,7 @@
       const item = itemForControl(bigThumb);
       const zoneId = zoneForControl(bigThumb);
       if (item && item.kind === "image") {
-        openPreview(item.content_url, item.reference, item.filename, zoneId, item.id);
+        openPreview(item.content_url, referenceForItem(item), item.filename, zoneId, item.id);
       } else if (item) openContentPreview(item, zoneId);
       return;
     }
@@ -4000,7 +4006,7 @@
       const item = itemForControl(bigThumb);
       const zoneId = zoneForControl(bigThumb);
       if (item && item.kind === "image") {
-        openPreview(item.content_url, item.reference, item.filename, zoneId, item.id);
+        openPreview(item.content_url, referenceForItem(item), item.filename, zoneId, item.id);
       } else if (item) openContentPreview(item, zoneId);
       return;
     }
@@ -4178,7 +4184,7 @@
       if (zone && zone.items.length) {
         const item = selectedItem(zone);
         copyLink(
-          item.reference,
+          referenceForItem(item),
           copyButtonForItem(zone.id, item.id),
           true,
           { zoneId: zone.id, itemId: item.id },
@@ -4282,7 +4288,7 @@
     resetPreviewImageSize();
     setPreviewSource(pvImg, "");
     setPreviewCopyLabel(item.kind);
-    pvRef.textContent = item.reference;
+    pvRef.textContent = referenceForItem(item);
     setPreviewCopyTarget(zoneId, item.id);
     pvRef.hidden = !state.showFullPath;
     pvDownload.textContent = downloadLabel(item.filename);

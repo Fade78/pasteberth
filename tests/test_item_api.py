@@ -121,6 +121,51 @@ class TestItemAPI(ItemAPIFixture):
             self.assertEqual(status, 400, body)
         self.assertIn("images", self.service.overview()["zones"][0])
 
+
+class TestMappedItemReference(ItemAPIFixture):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name)
+        host_root = self.tmp / "home" / "agent" / "data"
+        zones = [
+            {
+                "id": "default",
+                "directory": str(host_root / "exchange"),
+                "reference_path_map_from": str(host_root),
+                "reference_path_map_to": "/opt",
+            },
+            {"id": "secondary", "directory": str(self.tmp / "secondary")},
+        ]
+        self.server = LiveServer(write_config(self.tmp, zones=zones))
+        self.addCleanup(self.server.stop)
+        self.service = self.server.service
+        self.destination = self.service._destinations["default"]
+
+    def test_publish_and_listing_keep_host_reference_and_add_mapped_reference(self):
+        item = self.upload()
+        host_path = str(self.destination.directory / item["filename"])
+        self.assertEqual(item["reference"], "@" + host_path)
+        self.assertEqual(
+            item["container_reference"],
+            "@/opt/exchange/" + item["filename"],
+        )
+
+        status, _, body = self.call("GET", "/api/zones/default/items")
+        self.assertEqual(status, 200, body)
+        listed = json.loads(body)["items"][0]
+        self.assertEqual(listed["reference"], item["reference"])
+        self.assertEqual(listed["container_reference"], item["container_reference"])
+
+        status, _, body = self.call("GET", "/api/zones?schema=items")
+        self.assertEqual(status, 200, body)
+        overview_item = next(
+            zone["items"][0]
+            for zone in json.loads(body)["zones"]
+            if zone["id"] == "default"
+        )
+        self.assertEqual(overview_item["container_reference"], item["container_reference"])
+
     def test_generic_listing_uses_published_registry_without_refresh_or_hash(self):
         self.upload()
         with ExitStack() as stack:

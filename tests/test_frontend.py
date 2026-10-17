@@ -53,7 +53,7 @@ class TestContratsFrontend(unittest.TestCase):
     def test_drop_n_annonce_pas_un_faux_succes_clipboard(self):
         self.assertIn("allowLegacyFallback", self.app_js)
         self.assertIn(
-            'writeClipboard(item.reference, { allowLegacyFallback: false })',
+            'writeClipboard(referenceForItem(item), { allowLegacyFallback: false })',
             self.app_js,
         )
 

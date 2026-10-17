@@ -9,11 +9,12 @@ import ipaddress
 import logging
 import math
 import os
+import posixpath
 import re
 import socket
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .auth import DEFAULT_MAX_SESSIONS
 from .platformfs import UnsupportedFilesystemError, platform_fs
@@ -147,6 +148,8 @@ class ZoneConfig:
     storage_mode: str = "sidecar"
     file_group: str | None = None
     confirm_retention: bool = True
+    reference_path_map_from: str | None = None
+    reference_path_map_to: str | None = None
 
 
 @dataclass(frozen=True)
@@ -171,6 +174,8 @@ class ZoneCollectionConfig:
     group_hide_empty: bool = False
     group_show_count: bool = True
     confirm_retention: bool = True
+    reference_path_map_from: str | None = None
+    reference_path_map_to: str | None = None
 
 
 @dataclass(frozen=True)
@@ -279,6 +284,52 @@ def _get_str(table: dict, key: str, where: str, *, default: str | None = None,
     if not isinstance(value, str) or (not allow_empty and not value.strip()):
         raise ConfigError(f"{where}: '{key}' must be a non-empty string")
     return value
+
+
+def _parse_reference_path_mapping(
+    table: dict,
+    where: str,
+) -> tuple[str | None, str | None]:
+    source_key = "reference_path_map_from"
+    target_key = "reference_path_map_to"
+    has_source = source_key in table
+    has_target = target_key in table
+    if has_source != has_target:
+        raise ConfigError(
+            f"{where}: '{source_key}' and '{target_key}' must be set together"
+        )
+    if not has_source:
+        return None, None
+
+    source_raw = _get_str(table, source_key, where)
+    target_raw = _get_str(table, target_key, where)
+    if "\x00" in source_raw or "\x00" in target_raw:
+        raise ConfigError(f"{where}: reference path mappings cannot contain NUL characters")
+    source = Path(os.path.expanduser(source_raw))
+    if not source.is_absolute():
+        raise ConfigError(f"{where}: '{source_key}' must be an absolute host path")
+    target = PurePosixPath(target_raw)
+    if not target.is_absolute() or ".." in target.parts:
+        raise ConfigError(
+            f"{where}: '{target_key}' must be an absolute POSIX path without '..'"
+        )
+    return os.path.normpath(str(source)), posixpath.normpath(str(target))
+
+
+def map_reference_path(
+    path: str,
+    source_prefix: str | None,
+    target_prefix: str | None,
+) -> str | None:
+    """Map a server path to a consumer path using a segment-aware prefix."""
+    if source_prefix is None or target_prefix is None:
+        return None
+    try:
+        relative = Path(os.path.normpath(path)).relative_to(Path(source_prefix))
+    except (OSError, RuntimeError, ValueError):
+        return None
+    target = PurePosixPath(target_prefix).joinpath(*relative.parts)
+    return str(target)
 
 
 def _get_file_group(table: dict, where: str) -> str | None:
@@ -534,6 +585,7 @@ def _parse_zone(raw_zone: object, index: int, warnings: list[str]) -> ZoneConfig
         table,
         {"id", "label", "type", "directory", "retain", "confirm_retention", "storage_mode", "max_items", "file_group",
          "reference_prefix", "reference_suffix",
+         "reference_path_map_from", "reference_path_map_to",
          "reference_list_prefix", "reference_list_suffix", "reference_separator",
          "allow_zip_download", "color", "create_directory", "min_free_percent"},
         where,
@@ -562,6 +614,9 @@ def _parse_zone(raw_zone: object, index: int, warnings: list[str]) -> ZoneConfig
     if "\x00" in directory_raw:
         raise ConfigError(f"{where}: 'directory' contains a NUL character")
     directory = ensure_external_path(directory, f"{where} 'directory'")
+    reference_path_map_from, reference_path_map_to = _parse_reference_path_mapping(
+        table, where,
+    )
     file_group = _get_file_group(table, where)
     retain = table.get("retain", 10)
     if isinstance(retain, bool) or not isinstance(retain, int) or retain < 1:
@@ -630,6 +685,8 @@ def _parse_zone(raw_zone: object, index: int, warnings: list[str]) -> ZoneConfig
         min_free_percent=min_free_percent,
         storage_mode=storage_mode,
         file_group=file_group,
+        reference_path_map_from=reference_path_map_from,
+        reference_path_map_to=reference_path_map_to,
     )
 
 
@@ -644,7 +701,8 @@ def _parse_zone_collection(
             "id", "base_directory", "pattern", "max_depth", "label_mode",
             "storage_mode", "max_items", "min_free_percent", "retain", "confirm_retention", "file_group",
             "reference_prefix", "reference_suffix", "reference_list_prefix",
-            "reference_list_suffix", "reference_separator", "allow_zip_download",
+            "reference_list_suffix", "reference_separator",
+            "reference_path_map_from", "reference_path_map_to", "allow_zip_download",
             "color",
         },
         where,
@@ -665,6 +723,9 @@ def _parse_zone_collection(
             f"{where}: 'base_directory' must be an absolute path: {base_raw!r}"
         )
     base_directory = ensure_external_path(base_directory, f"{where} 'base_directory'")
+    reference_path_map_from, reference_path_map_to = _parse_reference_path_mapping(
+        table, where,
+    )
 
     pattern = _get_str(table, "pattern", where)
     try:
@@ -757,6 +818,8 @@ def _parse_zone_collection(
         reference_separator=separator,
         allow_zip_download=allow_zip_download,
         color=color,
+        reference_path_map_from=reference_path_map_from,
+        reference_path_map_to=reference_path_map_to,
     )
 
 

@@ -220,12 +220,14 @@ Each `[[zones]]` table defines one independent project area:
 |---|---:|---|
 | `id` | required | Lowercase API/UI identifier, up to 64 characters. |
 | `label` | `id` | Human-readable UI label. |
-| `type` | `local` | Only `local` is implemented in v2.1.29. |
+| `type` | `local` | Only `local` is implemented in v2.1.30. |
 | `directory` | required | Absolute path as seen by the server and the harness. |
 | `retain` | `10` | Number of managed items retained in the zone. |
 | `confirm_retention` | `true` | Default for the Web UI's confirmation preference: ask before retention cleanup or a same-name managed replacement. |
 | `reference_prefix` | `@` | Text prepended to one returned reference. |
 | `reference_suffix` | empty | Text appended to one returned reference. |
+| `reference_path_map_from` | none | Optional absolute path prefix as seen by the Pasteberth server. Must be configured together with `reference_path_map_to`. |
+| `reference_path_map_to` | none | Absolute POSIX path prefix as seen by a container or other consumer. Paths under `reference_path_map_from` are mapped here on a complete path-component boundary. |
 | `reference_list_prefix` | empty | Prefix for a copied list of references. |
 | `reference_list_suffix` | empty | Suffix for a copied list of references. |
 | `reference_separator` | `,` | Separator between references in a copied list. |
@@ -265,9 +267,11 @@ Example:
 id = "project-alpha"
 label = "Project Alpha"
 type = "local"
-directory = "/srv/pasteberth-data/project-alpha"
+directory = "/home/agent/data/exchange"
 retain = 10
 confirm_retention = true
+reference_path_map_from = "/home/agent/data"
+reference_path_map_to = "/opt"
 reference_prefix = "@"
 reference_suffix = ""
 reference_list_prefix = ""
@@ -277,6 +281,16 @@ allow_zip_download = true
 color = "#304237"
 min_free_percent = 2.0
 ```
+
+With the mapping above, a stored file at
+`/home/agent/data/exchange/report.pdf` has canonical API `reference`
+`@/home/agent/data/exchange/report.pdf` and an additional
+`container_reference` of `@/opt/exchange/report.pdf`. The Web UI displays and
+copies the mapped reference when available. If an item's server path is outside
+the configured source prefix, no `container_reference` is returned and the UI
+uses the canonical reference. The mapping changes reference text only; it does
+not move files, change mounts, or grant access. Existing `reference_prefix`
+and `reference_suffix` settings wrap both values.
 
 To copy a reference enclosed in backticks:
 
@@ -328,8 +342,9 @@ zone discovered by the collection. A configuration may use collections without
 any static `[[zones]]` entries.
 
 Zone collections accept the same `retain` and `confirm_retention` settings as
-static zones. When several collections contain one directory, all effective
-zone settings, including `confirm_retention`, must agree.
+static zones, including the optional `reference_path_map_from` and
+`reference_path_map_to` pair. When several collections contain one directory,
+all effective zone settings must agree.
 
 `label_mode` defaults to `"git-or-relative"`; `"relative"` uses the complete
 path below `base_directory`, while `"first-directory"` uses its first

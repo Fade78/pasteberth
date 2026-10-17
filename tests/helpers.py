@@ -340,6 +340,9 @@ def write_config(
         lines.append(
             f"reference_suffix = {json.dumps(zone.get('reference_suffix', ''))}"
         )
+        for key in ("reference_path_map_from", "reference_path_map_to"):
+            if zone.get(key) is not None:
+                lines.append(f"{key} = {json.dumps(zone[key])}")
         lines.append(
             f"reference_list_prefix = {json.dumps(zone.get('reference_list_prefix', ''))}"
         )

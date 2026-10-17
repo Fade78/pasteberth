@@ -133,11 +133,11 @@ Start with [project zones](docs/recipes/project-zones.md), or follow
 
 ## Quick Start
 
-The documented runtime is **2.1.29**, officially supported on **Linux** with
+The documented runtime is **2.1.30**, officially supported on **Linux** with
 **Python 3.11+** and a supported local filesystem. It has no third-party Python
 runtime dependency.
 
-Changes labelled **Unreleased** describe the working tree after the `2.1.29`
+Changes labelled **Unreleased** describe the working tree after the `2.1.30`
 release. Generic item routes and conditional downloads, streamed downloads,
 archive budgets, discovery optimizations, and dates alongside the time for
 items older than 24 elapsed hours in the selected-item panel were shipped in
@@ -151,7 +151,7 @@ memory adapter, not production authentication or storage.
 For a first local runtime trial:
 
 ```sh
-git clone --branch v2.1.29 --depth 1 https://github.com/Fade78/pasteberth.git
+git clone --branch v2.1.30 --depth 1 https://github.com/Fade78/pasteberth.git
 cd pasteberth
 ./PasteBerth/pasteberth
 ```
@@ -171,13 +171,13 @@ directory is independent of the documentation and development tooling.
 ## Boundaries And Support
 
 - **Trusted participants:** one shared service password plus optional scoped bearer tokens; there are no individual Web accounts. Groups are views, not per-zone ACLs.
-- **References are paths:** a copied reference is not a public URL. Its consumer must see the server-side path and have filesystem access.
+- **References are paths:** a copied reference is not a public URL. A zone can map the copied path into a container's mount namespace; the consumer still needs filesystem access there.
 - **Explicit publication:** MCP currently exposes only `drop`, not zone exploration or artifact retrieval.
 - **Storage coordination:** managed operations coordinate cooperating Pasteberth processes, not arbitrary external editors or writers. Multi-file operations can partially succeed.
 - **Retention, not archiving:** history covers currently managed files; a stable filename is not versioning or permanent retention.
 - **Clipboard limits:** supported content can be copied; normal HTML copying is sanitized, but explicit raw-HTML copying and downloads preserve original content.
 
-| Area | 2.1.29 support |
+| Area | 2.1.30 support |
 |---|---|
 | Server | Linux, Python 3.11 or newer |
 | Storage | Local filesystem with required backend capabilities |

@@ -339,9 +339,17 @@ values are illustrative; real clients must use the values returned by the server
   "comment": "Reference capture",
   "changed_at": null,
   "content_url": "/api/zones/default/items/2026-08-25_01-22-31_a81c42.png/content",
-  "reference": "@/home/user/.local/share/pasteberth/storage/default/2026-08-25_01-22-31_a81c42.png"
+  "reference": "@/home/user/.local/share/pasteberth/storage/default/2026-08-25_01-22-31_a81c42.png",
+  "container_reference": "@/opt/exchange/2026-08-25_01-22-31_a81c42.png"
 }
 ```
+
+`reference` always names the path as seen by the server. When the zone has a
+matching `reference_path_map_from`/`reference_path_map_to` configuration,
+`container_reference` is also returned with the mapped consumer path. It is
+omitted when no mapping is configured or the item lies outside its source
+prefix. The Web UI uses the mapped reference for display and copy actions when
+present; API consumers may choose either namespace.
 
 `sha256` is the stored content digest: exactly 64 lowercase hexadecimal digits,
 or JSON `null` for valid legacy metadata without a digest. `etag` is exactly
