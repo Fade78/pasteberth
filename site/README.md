@@ -1,6 +1,6 @@
 # Pasteberth Presentation Site
 
-Static presentation **site 2.1**, integrated with the **2.1.30 product
+Static presentation **site 2.1**, integrated with the **2.1.31 product
 frontend**. The interactive demo uses a memory adapter, not production
 authentication or storage.
 English by default, French selectable; the actual product UI remains English.
@@ -153,8 +153,9 @@ Run `qa_site.py` **before** `check_config.py`: it writes freshly browser-generat
 snippets to ignored `work/tmp/site/generated-configs.json` at the repository root.
 The native checks parse these with the current repository's parser and test
 temporary directory discovery,
-`first-directory` labels without Git, retention 100, leaf eligibility and invalid
-IDs. Their temporary filesystem stays in `work/tmp/site/`; they do not create a
+`first-directory` labels without Git, retention 100, leaf eligibility, dotted
+project IDs and literal dots in collection patterns, and invalid IDs. Their
+temporary filesystem stays in `work/tmp/site/`; they do not create a
 service, modify real zones or write into the runtime package.
 
 `test_sources.py` checks frontend equality, reproducible generated outputs,
@@ -199,7 +200,7 @@ and **simulated demo**, not a genuine daemon installation.
 
 ## Verification Scope
 
-The site refresh reran the following checks on 15 September 2026; machine-readable
+The site checks below were rerun on 29 October 2026; machine-readable
 reports include UTC timestamps and tested artifact hashes. No archive test count
 is evidence for this revision.
 
@@ -207,20 +208,20 @@ is evidence for this revision.
 | --- | --- | --- |
 | Rebuild and JavaScript syntax | Passed | `rebuild.py`, `node --check` on site and adapter JS |
 | Sources, scratch/write confinement, MIME, captures, links, export allowlist and copy guard | 10 passed, 0 failed | `qa/source-report.json` |
-| In-memory interaction QA, EN/FR at nine widths (320-1920px) | 70 passed, 0 failed | `qa/report.json` |
+| In-memory interaction QA, EN/FR at nine widths (320-1920px) | 72 passed, 0 failed | `qa/report.json` |
 | Locale, palette and current frontend equality | 72 passed, 0 failed | `qa/brand-language-report.json` |
 | Demo generic items, absent validators, clipboard, MIME, quota and ZIP count | 10 passed, 0 failed | `qa/demo-report.json` |
-| Browser-generated TOML and real temporary discovery | 18 passed, 0 failed | `qa/native-config-report.json` |
+| Browser-generated TOML and real temporary discovery | 25 passed, 0 failed | `qa/native-config-report.json` |
 | Actual static HTTP, Markdown/Python source bytes, URL/Storage, root and mount | 38 passed, 0 failed | `qa/http-report.json` |
 
-Total: **218 passed, 0 failed** in these reports. JavaScript syntax checks also include the synced product
+Total: **227 passed, 0 failed** in these reports. JavaScript syntax checks also include the synced product
 `assets/product/app.js`. All commands used repository `work/tmp` as `TMPDIR`
 and `PYTHONDONTWRITEBYTECODE=1`; explicit QA fixtures used `work/tmp/site`.
 
 The first source run had two failures because the independently authored
 `docs/recipes/external-consumer.md` had not yet appeared. After it was created,
 the complete source suite passed without weakening link or allowlist checks.
-No runtime or root documentation was edited by this site task.
+No runtime or root documentation was edited by that earlier site-only task.
 
 The earlier integration generated EN/FR desktop/mobile **site** previews with
 `qa_site.py --screenshots` and visually reviewed desktop EN, full-page mobile EN
@@ -272,10 +273,10 @@ examples, license and three small historical captures were retained. No old
 preview images, old QA success reports or private screenshots were imported.
 
 **The screenshots remain historical 2.1.18 captures from the archive dated
-8 September 2026**, not screenshots of runtime 2.1.30. Their inherited capture
+8 September 2026**, not screenshots of runtime 2.1.31. Their inherited capture
 method and exact hashes are documented separately. The interactive demo, by
-contrast, uses the 2.1.30 frontend and a memory-only adapter. Its displayed
-runtime version is 2.1.30, not a daemon certification.
+contrast, uses the 2.1.31 frontend and a memory-only adapter. Its displayed
+runtime version is 2.1.31, not a daemon certification.
 
 Demo uploads are limited to 8 MiB per file and 32 MiB of files in total; this is
 not a strict JavaScript memory ceiling or the server's configured upload limit

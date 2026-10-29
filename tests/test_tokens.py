@@ -25,6 +25,7 @@ from PasteBerth.runtime.tokens import (
     parse_permissions,
 )
 from PasteBerth.runtime.service import ServiceError
+from PasteBerth.runtime.webapp import _parse_token_grants
 from tests.helpers import build_multipart, json_of, request, write_config, LiveServer
 
 
@@ -32,6 +33,18 @@ PASSWORD = "token-test-password-123"
 
 
 class TestTokenStore(unittest.TestCase):
+    def test_zone_grant_accepts_periods_inside_zone_ids(self):
+        grants = _parse_token_grants([{
+            "scope_type": SCOPE_ZONE,
+            "scope_value": "fadeshed.github.io-work-exchange",
+            "permissions": ["L"],
+        }])
+
+        self.assertEqual(
+            grants[0].scope_value,
+            "fadeshed.github.io-work-exchange",
+        )
+
     def test_persists_rotates_and_revokes(self):
         now = [1000.0]
         with tempfile.TemporaryDirectory() as raw:

@@ -496,12 +496,12 @@
     {
       "name": "Current frontend equals runtime assets/product/app.js",
       "passed": true,
-      "detail": "2a59be392dcf5cf3dcc0796b1f27eacabdd846ce32d631965f4a885196645e86"
+      "detail": "d6eeb6d7ae911fcf2ee6828ac05d97607daab1520aa29819472c6ffda9951f8d"
     },
     {
       "name": "Current frontend equals runtime assets/product/style.css",
       "passed": true,
-      "detail": "61df44d304c3e3b645671e1de9d4b49dd8d6d0958f4817b4f325e0d982683faf"
+      "detail": "b05c230cfa6a3a7b0a13230ebbb84fcd6679dd5e2275c96433a72b688d2313e5"
     },
     {
       "name": "Current frontend equals runtime assets/product/favicon.svg",
@@ -531,6 +531,6 @@
     "passed": 72,
     "failed": 0
   },
-  "checked_at": "2026-09-15T08:51:40.494705+00:00",
-  "preview_sha256": "c111e8fec78260cde6578017ed0ca0cee83e811c92a535f299b1a8e22f370d4c"
+  "checked_at": "2026-10-29T08:07:33.743048+00:00",
+  "preview_sha256": "712fc949221b3c87c429f3a13a8aefd1b9065c079f8a18827fe666ba03766bb8"
 }

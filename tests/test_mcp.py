@@ -93,6 +93,11 @@ class TestMcpProtocol(unittest.TestCase):
         self.assertEqual(len(responses), 3)
         self.assertEqual(responses[0]["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(responses[1]["result"]["tools"][0]["name"], "drop")
+        zone_pattern = (
+            responses[1]["result"]["tools"][0]["inputSchema"]["properties"]
+            ["zone"]["pattern"]
+        )
+        self.assertRegex("fadeshed.github.io-work-exchange", zone_pattern)
         self.assertEqual(responses[2]["result"]["isError"], False)
         self.assertEqual(calls, [{"zone": "default", "items": []}])
 

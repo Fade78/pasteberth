@@ -4,6 +4,15 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.31] - 2026-10-29
+
+### Zone Identifiers
+
+- accept periods inside zone and collection IDs, including IDs generated from
+  project directories such as `fadeshed.github.io`;
+- allow dots in the presentation site's configuration generator while escaping
+  literal dots in generated collection patterns.
+
 ## [2.1.30] - 2026-10-17
 
 ### Container References

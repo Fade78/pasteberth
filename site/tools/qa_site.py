@@ -48,10 +48,10 @@ async def run():
   await page.locator('#copy-reference').click();record('Clipboard refusal opens manual fallback',await page.locator('#copy-dialog').is_visible());await page.locator('#copy-dialog .close-dialog').click()
   # Configuration generator: produce actual snippets for native parser checks.
   configs=[]
-  for root,pattern,name in [('/repo','{project}/ignoredbygit/exchange','atlas'),('/srv/workspaces','{project}/work/exchange','Project-A'),(str(WORK/'a "quote"'),'{project}/out','unit_2')]:
+  for root,pattern,name in [('/repo','{project}/ignoredbygit/exchange','atlas'),('/srv/workspaces','{project}/work/exchange','Project-A'),(str(WORK/'a "quote"'),'{project}/out','unit_2'),('/srv/workspaces','{project}/work.v1/exchange','project.v2')]:
    for field,value in [('root-path',root),('path-pattern',pattern),('project-name',name)]:await page.locator('#'+field).fill(value)
    valid=not await page.locator('#copy-config').is_disabled();configs.append(await page.locator('#generated-config').inner_text());record('Generator valid '+name,valid)
-  for field,value in [('root-path','relative/path'),('root-path','/srv/../etc'),('path-pattern','{project}/../exchange'),('path-pattern','x/{project}'),('project-name','project.v2'),('project-name','<script>alert(1)</script>'),('project-name','a'*80)]:
+  for field,value in [('root-path','relative/path'),('root-path','/srv/../etc'),('path-pattern','{project}/../exchange'),('path-pattern','{project}/./exchange'),('path-pattern','x/{project}'),('project-name','project!bad'),('project-name','<script>alert(1)</script>'),('project-name','a'*80)]:
    await page.locator('#root-path').fill('/repo');await page.locator('#path-pattern').fill('{project}/ignoredbygit/exchange');await page.locator('#project-name').fill('atlas');await page.locator('#'+field).fill(value)
    record('Generator rejects '+value,await page.locator('#copy-config').is_disabled() and await page.locator('#config-error').is_visible())
   await page.locator('#root-path').fill('/repo');await page.locator('#path-pattern').fill('{project}/ignoredbygit/exchange');await page.locator('#project-name').fill('atlas')

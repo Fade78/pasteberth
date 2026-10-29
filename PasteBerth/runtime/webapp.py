@@ -31,6 +31,7 @@ from pathlib import Path
 from . import __version__
 from .auth import LoginRateLimiter, SessionStore, load_password_hash, verify_password
 from .config import Config, public_path
+from .identifiers import ZONE_ID_COMPONENT_PATTERN
 from .multipart import (
     MultipartError,
     extract_boundary,
@@ -68,7 +69,7 @@ _PACKAGE_DIR = Path(__file__).resolve().parent
 _STATIC_DIR = _PACKAGE_DIR / "static"
 _TEMPLATES_DIR = _PACKAGE_DIR / "templates"
 
-_ZONE_RE = r"([a-z0-9][a-z0-9_-]{0,63})"
+_ZONE_RE = rf"({ZONE_ID_COMPONENT_PATTERN})"
 _FILENAME_RE = r"([^/\\\x00]+)"
 _TOKEN_ID_RE = r"([0-9a-f]{24})"
 _ROUTES: tuple[tuple[str, re.Pattern, str], ...] = tuple(
@@ -442,7 +443,7 @@ def _parse_token_grants(value: object) -> tuple[TokenGrant, ...]:
         elif not scope_value:
             raise ValueError("non-global grant requires a value")
         elif scope_type == SCOPE_ZONE and not re.fullmatch(
-            r"[a-z0-9][a-z0-9_-]{0,63}", scope_value
+            ZONE_ID_COMPONENT_PATTERN, scope_value
         ):
             raise ValueError("invalid zone ID grant")
         elif scope_type == SCOPE_PATH:

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from .auth import DEFAULT_MAX_SESSIONS
+from .identifiers import COLLECTION_ID_PATTERN, ZONE_ID_PATTERN
 from .platformfs import UnsupportedFilesystemError, platform_fs
 
 
@@ -32,14 +33,14 @@ class ConfigError(Exception):
     """Fatal configuration error (message intended for the user)."""
 
 
-_ZONE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_ZONE_ID_RE = re.compile(ZONE_ID_PATTERN)
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 _LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR"}
 _GROUP_SELECTIONS = {"all", "pattern", "other"}
 _GROUP_LAYOUTS = {"area", "tab"}
 _STORAGE_MODES = {"directory", "sidecar"}
 _ZONE_COLLECTION_LABEL_MODES = {"first-directory", "git-or-relative", "relative"}
-_COLLECTION_ID_RE = re.compile(r"^@[a-z0-9][a-z0-9_-]{0,63}$")
+_COLLECTION_ID_RE = re.compile(COLLECTION_ID_PATTERN)
 _FILE_GROUP_RE = re.compile(r"^[A-Za-z0-9_.@+-]{1,128}$")
 _URL_PREFIX_RE = re.compile(r"/(?:[A-Za-z0-9._~-]+)(?:/[A-Za-z0-9._~-]+)*")
 
@@ -601,7 +602,7 @@ def _parse_zone(raw_zone: object, index: int, warnings: list[str]) -> ZoneConfig
     if not _ZONE_ID_RE.fullmatch(zid):
         raise ConfigError(
             f"{where}: invalid zone ID: {zid!r} "
-            "(allowed characters: a-z, digits, '-', '_')"
+            "(allowed characters: a-z, digits, '.', '-', '_')"
         )
     label = _get_str(table, "label", where, default=zid)
     directory_raw = _get_str(table, "directory", where)
@@ -712,7 +713,7 @@ def _parse_zone_collection(
     if not _COLLECTION_ID_RE.fullmatch(collection_id):
         raise ConfigError(
             f"{where}: invalid collection ID: {collection_id!r} "
-            "(must start with '@' and use a-z, digits, '-', '_')"
+            "(must start with '@' and use a-z, digits, '.', '-', '_')"
         )
     base_raw = _get_str(table, "base_directory", where)
     if "\x00" in base_raw:

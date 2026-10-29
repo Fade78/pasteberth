@@ -1,9 +1,8 @@
 # Pasteberth Zone Collection Contract
 
 Status: implemented contract. This document describes `[[zone_collection]]`
-and the sidecar storage used by the zones it discovers. Changes marked
-Changes since `2.1.30` are marked **Unreleased**; the runtime version is
-`2.1.30`.
+and the sidecar storage used by the zones it discovers. Changes since `2.1.31`
+are marked **Unreleased**; the runtime version is `2.1.31`.
 
 For a setup walkthrough, see [provisioning](provisioning.md) and the
 [project-zones recipe](recipes/project-zones.md). This page is the detailed
@@ -87,7 +86,7 @@ layout = "tab"
 
 | Key | Required/default | Meaning |
 |---|---|---|
-| `id` | required | Collection reference ID. It must match `^@[a-z0-9][a-z0-9_-]{0,63}$`. |
+| `id` | required | Collection reference ID. It must match `^@[a-z0-9][a-z0-9._-]{0,63}$`. |
 | `base_directory` | required | Absolute directory below which candidates are searched. It is resolved by the server and never created by discovery. |
 | `pattern` | required | Case-sensitive Python regular expression, applied with `fullmatch` to the normalized resolved relative path. The path separator is `/`. |
 | `max_depth` | `4` | Maximum number of path components below `base_directory`. |
@@ -194,7 +193,7 @@ The public zone ID is derived only from the canonical normalized relative path:
 
 1. join path components with `-`;
 2. convert to lower case;
-3. validate with `^[a-z0-9][a-z0-9_-]{0,63}$`.
+3. validate with `^[a-z0-9][a-z0-9._-]{0,63}$`.
 
 For example:
 

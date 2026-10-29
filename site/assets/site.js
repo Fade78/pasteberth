@@ -89,16 +89,17 @@ function validateConfig(){
  let bad='',field='';
  if(!root.startsWith('/')||/[\\\x00-\x1f\x7f]/.test(root)||root.split('/').some(c=>c==='.'||c==='..')||root.length>2000){bad=tr('Utilisez un chemin absolu POSIX, sans « . », « .. », antislash ou caractère de contrôle.','Use an absolute POSIX path without “.”, “..”, backslashes or control characters.');field='root-path';}
  const parts=pattern.split('/');
- if(!bad&&(parts.length<2||parts[0]!=='{project}'||parts.slice(1).some(p=>! /^[a-zA-Z0-9_-]+$/.test(p)))){bad=tr('Commencez par {project}/, puis des répertoires composés de lettres, chiffres, tirets ou underscores. Exemple : {project}/work/exchange.','Start with {project}/, followed by directories using letters, numbers, hyphens or underscores. Example: {project}/work/exchange.');field='path-pattern';}
+ if(!bad&&(parts.length<2||parts[0]!=='{project}'||parts.slice(1).some(p=>p==='.'||p==='..'||! /^[a-zA-Z0-9._-]+$/.test(p)))){bad=tr('Commencez par {project}/, puis des répertoires composés de lettres, chiffres, points, tirets ou underscores, sans « . » ou « .. ». Exemple : {project}/work/exchange.','Start with {project}/, followed by directories using letters, numbers, dots, hyphens or underscores, without “.” or “..”. Example: {project}/work/exchange.');field='path-pattern';}
  const id=[name,...parts.slice(1)].join('-').toLowerCase();
- if(!bad&&(!name||name.includes('/')||! /^[a-z0-9][a-z0-9_-]{0,63}$/.test(id))){bad=tr('L’ID résultant doit comporter 1 à 64 caractères : lettres a–z, chiffres, tirets et underscores, avec une lettre ou un chiffre au début. Les points ne sont pas pris en charge.','The resulting ID must have 1–64 characters: a–z, digits, hyphens and underscores, starting with a letter or digit. Dots are not supported.');field='project-name';}
+ if(!bad&&(!name||name.includes('/')||! /^[a-z0-9][a-z0-9._-]{0,63}$/.test(id))){bad=tr('L’ID résultant doit comporter 1 à 64 caractères : lettres a–z, chiffres, points, tirets et underscores, avec une lettre ou un chiffre au début.','The resulting ID must have 1–64 characters: a–z, digits, dots, hyphens and underscores, starting with a letter or digit.');field='project-name';}
  for(const f of ['root-path','path-pattern','project-name'])$('#'+f).setAttribute('aria-invalid',String(f===field));
  $('#config-error').hidden=!bad;$('#config-error').textContent=bad;$('#config-result').hidden=!!bad;$('#copy-config').disabled=!!bad;$('#download-config').disabled=!!bad;
  if(bad){$('#generated-config').textContent=tr('# Corrigez les champs pour générer un extrait.','# Fix the inputs to generate a snippet.');return false;}
  const base=root==='/'?'':root.replace(/\/+$/,''),suffix=parts.slice(1).join('/');
+ const regexSuffix=parts.slice(1).map(part=>part.replace(/\./g,'\\.')).join('/');
  $('#generated-id').textContent=id;$('#generated-path').textContent=`${base}/${name}/${suffix}`;
  const q=JSON.stringify;
-  const code=[tr('# Extrait de documentation : à ajouter une seule fois.','# Documentation snippet: append once.'),'[[zone_collection]]','id = "@projects"',`base_directory = ${q(base||'/')}`,`pattern = '^[^/]+/${suffix}$'`,`max_depth = ${parts.length}`,'label_mode = "first-directory"',tr('# Choix pour cet exemple ; défaut du runtime : 10.','# Example choice; runtime default: 10.'),'retain = 100','reference_prefix = "@"','','[[groups]]',`name = ${q(tr('Projets','Projects'))}`,'selection = "pattern"',"pattern = ['^@projects$']",'layout = "tab"'].join('\n');
+  const code=[tr('# Extrait de documentation : à ajouter une seule fois.','# Documentation snippet: append once.'),'[[zone_collection]]','id = "@projects"',`base_directory = ${q(base||'/')}`,`pattern = '^[^/]+/${regexSuffix}$'`,`max_depth = ${parts.length}`,'label_mode = "first-directory"',tr('# Choix pour cet exemple ; défaut du runtime : 10.','# Example choice; runtime default: 10.'),'retain = 100','reference_prefix = "@"','','[[groups]]',`name = ${q(tr('Projets','Projects'))}`,'selection = "pattern"',"pattern = ['^@projects$']",'layout = "tab"'].join('\n');
  $('#generated-config').textContent=code;return true;
 }
 $('#config-form').addEventListener('submit',e=>e.preventDefault());

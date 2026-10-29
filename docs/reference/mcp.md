@@ -46,7 +46,7 @@ see [support](../deployment.md#requirements-and-support).
 
 | Field | Required | Meaning |
 |---|---|---|
-| `zone` | yes | Zone ID matching `^[a-z0-9][a-z0-9_-]{0,63}$`; not a directory or collection ID. |
+| `zone` | yes | Zone ID matching `^[a-z0-9][a-z0-9._-]{0,63}$`; dots are allowed inside IDs. This is not a directory or collection ID. |
 | `items` | yes | Nonempty array of at most 128 items. |
 | `replace` | no | Boolean, default `false`; permits replacement only of a coherent managed name. |
 

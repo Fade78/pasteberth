@@ -39,7 +39,7 @@
       "passed": true,
       "detail": [
         "zone collection #1: candidate 'atlas/ignoredbygit/exchange' ignored: contains user subdirectory 'nested'",
-        "zone collection #1: candidate 'project.v2/ignoredbygit/exchange' ignored: generated zone ID 'project.v2-ignoredbygit-exchange' is invalid or longer than 64 characters"
+        "zone collection #1: candidate 'project!bad/ignoredbygit/exchange' ignored: generated zone ID 'project!bad-ignoredbygit-exchange' is invalid or longer than 64 characters"
       ]
     },
     {
@@ -80,7 +80,7 @@
       "passed": true,
       "detail": [
         "zone collection #1: candidate 'Project-A/work/exchange' ignored: contains user subdirectory 'nested'",
-        "zone collection #1: candidate 'project.v2/work/exchange' ignored: generated zone ID 'project.v2-work-exchange' is invalid or longer than 64 characters"
+        "zone collection #1: candidate 'project!bad/work/exchange' ignored: generated zone ID 'project!bad-work-exchange' is invalid or longer than 64 characters"
       ]
     },
     {
@@ -121,14 +121,62 @@
       "passed": true,
       "detail": [
         "zone collection #1: candidate 'unit_2/out' ignored: contains user subdirectory 'nested'",
-        "zone collection #1: candidate 'project.v2/out' ignored: generated zone ID 'project.v2-out' is invalid or longer than 64 characters"
+        "zone collection #1: candidate 'project!bad/out' ignored: generated zone ID 'project!bad-out' is invalid or longer than 64 characters"
+      ]
+    },
+    {
+      "name": "Native TOML parser 4",
+      "passed": true,
+      "detail": "/srv/workspaces"
+    },
+    {
+      "name": "Directory discovery 4",
+      "passed": true,
+      "detail": {
+        "expected_id": "project.v2-work.v1-exchange",
+        "actual_ids": [
+          "project.v2-work.v1-exchange"
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "First-directory label without Git 4",
+      "passed": true,
+      "detail": "project.v2"
+    },
+    {
+      "name": "Explicit example retention 4",
+      "passed": true,
+      "detail": 100
+    },
+    {
+      "name": "Leaf directory requirement 4",
+      "passed": true,
+      "detail": [
+        "zone collection #1: candidate 'project.v2/work.v1/exchange' ignored: contains user subdirectory 'nested'"
+      ]
+    },
+    {
+      "name": "Literal dot in collection pattern",
+      "passed": true,
+      "detail": [
+        "zone collection #1: candidate 'project.v2/work.v1/exchange' ignored: contains user subdirectory 'nested'"
+      ]
+    },
+    {
+      "name": "Invalid derived ID not silently rewritten 4",
+      "passed": true,
+      "detail": [
+        "zone collection #1: candidate 'project.v2/work.v1/exchange' ignored: contains user subdirectory 'nested'",
+        "zone collection #1: candidate 'project!bad/work.v1/exchange' ignored: generated zone ID 'project!bad-work.v1-exchange' is invalid or longer than 64 characters"
       ]
     }
   ],
   "summary": {
-    "passed": 18,
+    "passed": 25,
     "failed": 0
   },
-  "checked_at": "2026-09-25T15:11:54.474481+00:00",
-  "generated_configs_sha256": "1e0d4dd3a688e44915fb897a49652ab7451199cc5b98d27087e3e2cdfade01cc"
+  "checked_at": "2026-10-29T08:07:20.954219+00:00",
+  "generated_configs_sha256": "15fa3d2dff254bd5368dc4beccd786d240510b4f15727ed296fbd4d0ddab6082"
 }

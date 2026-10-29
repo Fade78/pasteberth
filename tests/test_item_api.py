@@ -56,6 +56,43 @@ class ItemAPIFixture(unittest.TestCase):
         return json.loads(body)
 
 
+class TestDottedZoneID(ItemAPIFixture):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name)
+        zone = {
+            "id": "fadeshed.github.io",
+            "directory": str(self.tmp / "fadeshed"),
+        }
+        self.server = LiveServer(write_config(self.tmp, zones=[zone]))
+        self.addCleanup(self.server.stop)
+
+    def test_dotted_zone_id_works_in_upload_listing_and_content_routes(self):
+        body, content_type = build_multipart(
+            filename="report.txt",
+            data=b"dotted zone",
+            content_type="text/plain",
+        )
+        status, _, response = self.call(
+            "POST",
+            "/api/zones/fadeshed.github.io/items",
+            body=body,
+            headers={"Content-Type": content_type},
+        )
+        self.assertEqual(status, 201, response)
+        item = json.loads(response)
+
+        status, _, response = self.call(
+            "GET", "/api/zones/fadeshed.github.io/items"
+        )
+        self.assertEqual(status, 200, response)
+        self.assertEqual(json.loads(response)["items"][0]["filename"], item["filename"])
+
+        status, _, response = self.call("GET", item["content_url"])
+        self.assertEqual((status, response), (200, b"dotted zone"))
+
+
 class TestItemAPI(ItemAPIFixture):
     def test_canonical_types_have_concrete_legacy_aliases(self):
         self.assertIs(StoredImage, StoredItem)

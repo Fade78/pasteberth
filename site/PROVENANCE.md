@@ -4,8 +4,8 @@
 
 This is the repository integration of the approved **presentation site 2.1**,
 not an independent Pasteberth release. Its interactive demo uses the product
-frontend from **2.1.30** with a memory-only adapter. Runtime `__version__` and
-`pyproject.toml` agree on **2.1.30**.
+frontend from **2.1.31** with a memory-only adapter. Runtime `__version__` and
+`pyproject.toml` agree on **2.1.31**.
 Transfers, asynchronous discovery and `first-directory` labels shipped in 2.1.19.
 
 The 2.1.22 frontend added a date to card timestamps when stored `created_at`
@@ -117,7 +117,7 @@ fallback, not dynamically fetched or converted to a portal.
 
 ## Historical Screenshots
 
-**The three `assets/interface-*.png` files are historical, not current 2.1.30
+**The three `assets/interface-*.png` files are historical, not current 2.1.31
 screenshots.** Their bytes are pinned in `capture-manifest.json`. They were retained
 unchanged from the archive dated **8 September 2026**. That date comes from ZIP
 entries; an exact original capture timestamp was not independently established.
@@ -153,7 +153,7 @@ copied product frontend or the daemon. Historical screenshots and their hashes
 remain unchanged.
 
 The earlier independent-review regression cases were run against the unfixed site
-first and exposed the reported problems. Current evidence includes nine
+first and exposed the reported problems. Earlier evidence included nine
 source/build/allowlist/scratch tests, ten demo regression tests, 70 interaction
 checks, 72 language/palette/source checks, 18 parser/discovery checks and 38
 static-HTTP checks including the recipe and Python source at root and mounted

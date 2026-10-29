@@ -80,6 +80,18 @@ name = "Empty"
 pattern = ["^missing-.*$"]
 show_count = true
 '''
+    if os.environ.get("PASTEBERTH_E2E_DOTTED_ZONE") == "1":
+        candidate = root / "projects" / "fadeshed.github.io" / "work" / "exchange"
+        candidate.mkdir(parents=True)
+        text += f'''
+[[zone_collection]]
+id = "@fadeshed"
+base_directory = {json.dumps(str(root / "projects"))}
+pattern = "^[^/]+/work/exchange$"
+max_depth = 3
+label_mode = "first-directory"
+min_free_percent = 0.0
+'''
     path = root / "config.toml"
     path.write_text(text, encoding="utf-8")
     return path

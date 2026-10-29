@@ -5,7 +5,9 @@
     "test:all": "python3 tests/run_all.py",
     "test:e2e": "playwright test tests/e2e/app.spec.js tests/e2e/native-input.spec.js",
     "test:e2e:mounted": "PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/mounted.spec.js",
-    "test:e2e:all": "npm run test:e2e && npm run test:e2e:mounted"
+    "test:e2e:dotted": "PASTEBERTH_E2E_DOTTED_ZONE=1 playwright test tests/e2e/dotted.spec.js",
+    "test:e2e:dotted:mounted": "PASTEBERTH_E2E_DOTTED_ZONE=1 PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/dotted.spec.js",
+    "test:e2e:all": "npm run test:e2e && npm run test:e2e:mounted && npm run test:e2e:dotted && npm run test:e2e:dotted:mounted"
   },
   "devDependencies": {
     "@playwright/test": "1.58.0"

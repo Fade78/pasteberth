@@ -97,6 +97,32 @@ class TestParsing(unittest.TestCase):
         self.assertTrue(cfg.zones["default"].create_directory)
         self.assertEqual(cfg.zones["default"].min_free_percent, 2.0)
 
+    def test_zone_ids_accept_internal_dots_but_not_dot_segments(self):
+        cfg = load_config(
+            write_config(
+                self.tmp,
+                zones=[{
+                    "id": "fadeshed.github.io",
+                    "directory": str(self.tmp / "fadeshed"),
+                }],
+            )
+        )
+        self.assertIn("fadeshed.github.io", cfg.zones)
+
+        for zone_id in (".", "..", ".hidden"):
+            with self.subTest(zone_id=zone_id), self.assertRaisesRegex(
+                ConfigError, "invalid zone ID"
+            ):
+                load_config(
+                    write_config(
+                        self.tmp,
+                        zones=[{
+                            "id": zone_id,
+                            "directory": str(self.tmp / "invalid"),
+                        }],
+                    )
+                )
+
     def test_show_full_path_est_configurable(self):
         cfg = make_cfg(self.tmp, show_full_path=False)
         self.assertFalse(cfg.show_full_path)

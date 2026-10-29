@@ -58,6 +58,8 @@ python3 -m unittest discover -s tests -v
 npm run test:e2e
 E2E_BROWSER=firefox npm run test:e2e
 npm run test:e2e:mounted
+npm run test:e2e:dotted
+npm run test:e2e:dotted:mounted
 E2E_BROWSER=firefox npm run test:e2e:all
 ```
 
@@ -65,7 +67,8 @@ Browser installation may also require system libraries; use Playwright's
 documented dependency installation for the host or the CI container image.
 `test:all` runs Python and `test:e2e:all` in parallel. The browser defaults to
 Chromium, so it does not by itself run both browser engines; set `E2E_BROWSER`
-to run Firefox. `test:e2e:all` includes the `/paste` mounted deployment suite.
+to run Firefox. `test:e2e:all` includes the `/paste` mounted deployment suite
+and dotted discovered-zone workflows at both root and mounted paths.
 
 The tests cover storage ownership and recovery, image validation and content
 classification, filenames and replacement, configuration and startup policy,

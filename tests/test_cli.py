@@ -18,6 +18,7 @@ from PasteBerth.runtime.auth import load_password_hash, verify_password
 from PasteBerth.runtime.client import ClientError, PasteberthClient
 from PasteBerth.runtime.tokens import PERMISSION_WRITE, SCOPE_ZONE, TokenGrant
 from PasteBerth.runtime.cli import (
+    _DROP_ZONE_RE,
     _audit_tls,
     _drop_server_url,
     _network_warning,
@@ -55,6 +56,9 @@ class TestVersion(unittest.TestCase):
         proc = run_cli(["--version"])
         self.assertEqual(proc.returncode, 0)
         self.assertIn(f"pasteberth {__version__}", proc.stdout)
+
+    def test_remote_zone_id_accepts_internal_periods(self):
+        self.assertRegex("fadeshed.github.io-work-exchange", _DROP_ZONE_RE)
 
     def test_aide_expose_la_configuration_globale(self):
         proc = run_cli(["--help"])

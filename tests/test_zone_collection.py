@@ -59,6 +59,18 @@ class TestZoneCollectionDiscovery(unittest.TestCase):
         ])
         self.assertTrue(any("user subdirectory" in message for message in diagnostics))
 
+    def test_generated_zone_id_accepts_periods_in_directory_names(self):
+        candidate = self.tmp / "fadeshed.github.io" / "work" / "exchange"
+        candidate.mkdir(parents=True)
+
+        candidates, diagnostics = discover_zone_collections((rule(self.tmp),))
+
+        self.assertEqual(
+            [item.zone.id for item in candidates],
+            ["fadeshed.github.io-work-exchange"],
+        )
+        self.assertEqual(diagnostics, [])
+
     def test_directory_illisible_est_ignoire_avec_un_diagnostic(self):
         candidate = self.tmp / "unreadable" / "work" / "exchange"
         candidate.mkdir(parents=True)
@@ -637,6 +649,21 @@ max_items = 4
         self.assertEqual(len(cfg.zone_collections), 1)
         self.assertEqual(cfg.zone_collections[0].id, "@repositories")
         self.assertIsNone(cfg.zone_collections[0].color)
+
+    def test_collection_id_accepte_les_points(self):
+        cfg = self._load(
+            f"""listen_address = "127.0.0.1"
+allowed_hosts = ["localhost"]
+allow_unauthenticated_local = true
+
+[[zone_collection]]
+id = "@fadeshed.github.io"
+base_directory = {str(self.tmp)!r}
+pattern = "^[^/]+$"
+"""
+        )
+
+        self.assertEqual(cfg.zone_collections[0].id, "@fadeshed.github.io")
 
     def test_collection_explicit_color_is_loaded(self):
         cfg = self._load(

@@ -218,9 +218,9 @@ Each `[[zones]]` table defines one independent project area:
 
 | Key | Default | Meaning |
 |---|---:|---|
-| `id` | required | Lowercase API/UI identifier, up to 64 characters. |
+| `id` | required | Lowercase API/UI identifier, 1–64 characters; starts with a letter or digit and may contain letters, digits, dots, hyphens, and underscores. |
 | `label` | `id` | Human-readable UI label. |
-| `type` | `local` | Only `local` is implemented in v2.1.30. |
+| `type` | `local` | Only `local` is implemented in v2.1.31. |
 | `directory` | required | Absolute path as seen by the server and the harness. |
 | `retain` | `10` | Number of managed items retained in the zone. |
 | `confirm_retention` | `true` | Default for the Web UI's confirmation preference: ask before retention cleanup or a same-name managed replacement. |

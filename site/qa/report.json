@@ -234,6 +234,10 @@
       "passed": true
     },
     {
+      "name": "Generator valid project.v2",
+      "passed": true
+    },
+    {
       "name": "Generator rejects relative/path",
       "passed": true
     },
@@ -246,11 +250,15 @@
       "passed": true
     },
     {
+      "name": "Generator rejects {project}/./exchange",
+      "passed": true
+    },
+    {
       "name": "Generator rejects x/{project}",
       "passed": true
     },
     {
-      "name": "Generator rejects project.v2",
+      "name": "Generator rejects project!bad",
       "passed": true
     },
     {
@@ -360,9 +368,9 @@
   "network_requests": [],
   "browser": "145.0.7632.6",
   "summary": {
-    "passed": 70,
+    "passed": 72,
     "failed": 0
   },
-  "checked_at": "2026-09-15T08:51:41.687437+00:00",
-  "preview_sha256": "c111e8fec78260cde6578017ed0ca0cee83e811c92a535f299b1a8e22f370d4c"
+  "checked_at": "2026-10-29T08:07:15.924419+00:00",
+  "preview_sha256": "712fc949221b3c87c429f3a13a8aefd1b9065c079f8a18827fe666ba03766bb8"
 }

@@ -12,11 +12,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .config import ZoneCollectionConfig, ZoneConfig
+from .identifiers import ZONE_ID_PATTERN
 
 
 log = logging.getLogger("pasteberth.zone_collection")
 
-_ZONE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_ZONE_ID_RE = re.compile(ZONE_ID_PATTERN)
 _ZONE_COLLECTION_COLORS = (
     "#243447", "#304c61", "#3f5f75", "#4d426b",
     "#5c3f63", "#633f4b", "#65452f", "#5d542f",

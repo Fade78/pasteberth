@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any, BinaryIO, TextIO
 
 from . import __version__
+from .identifiers import ZONE_ID_PATTERN
 
 
 MCP_PROTOCOL_VERSION = "2025-06-18"
@@ -57,7 +58,7 @@ DROP_TOOL = {
         "properties": {
             "zone": {
                 "type": "string",
-                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                "pattern": ZONE_ID_PATTERN,
                 "description": "Configured zone ID.",
             },
             "items": {

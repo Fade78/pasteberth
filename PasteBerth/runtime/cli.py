@@ -60,6 +60,7 @@ from .config import (
     validate_directory_identities,
     ensure_external_path,
 )
+from .identifiers import ZONE_ID_PATTERN
 from .content import classify
 from .images import InvalidImageError, mime_syntax_allowed
 from .platformfs import UnsafeLinkError, UnsupportedFilesystemError, platform_fs
@@ -373,7 +374,7 @@ def _cmd_move(args: argparse.Namespace) -> int:
     return _cmd_transfer(args, "move")
 
 
-_DROP_ZONE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_DROP_ZONE_RE = re.compile(ZONE_ID_PATTERN)
 _DEFAULT_DROP_SERVER_URL = "http://127.0.0.1:8765"
 
 

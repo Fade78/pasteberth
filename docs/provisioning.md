@@ -129,7 +129,7 @@ discovery deadline, and overview history/free-space reads can still block.
 
 - The base and candidate must already exist. Discovery creates neither and does not register ordinary files.
 - The resolved candidate must remain below the base, match the case-sensitive pattern, fit `max_depth`, and contain no subdirectory, including a directory link.
-- IDs join relative components with `-` and convert to lowercase. They must match `^[a-z0-9][a-z0-9_-]{0,63}$`; invalid, overlong, or colliding IDs are rejected rather than truncated or given suffixes. Prefer short project directory names using letters, digits, hyphens, and underscores.
+- IDs join relative components with `-` and convert to lowercase. They must match `^[a-z0-9][a-z0-9._-]{0,63}$`; invalid, overlong, or colliding IDs are rejected rather than truncated or given suffixes. Dots are allowed inside names; IDs still start with a letter or digit. Prefer short project directory names.
 - A static zone takes precedence at its directory. Multiple collections may include the same candidate only when their zone settings agree. Groups may present that one zone in several views without copying its files.
 - A new eligible directory appears after a discovery refresh publishes it. A removed, inaccessible, nonmatching, or no-longer-leaf directory drops out after a later refresh publishes that change, not necessarily on the next request. Losing eligibility is not an instruction to delete its files.
 - Renaming a project can change both its zone ID and references. Old references do not redirect, and previously known MCP zone IDs can stop working.
