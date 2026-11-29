@@ -4,6 +4,8 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.32] - 2026-11-29
+
 ### Upload Limits
 
 - derive the multipart request budget from `max_upload_size` plus 4 MiB when

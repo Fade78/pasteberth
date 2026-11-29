@@ -122,7 +122,7 @@ states and the resolved zone IDs. The registry is external mutable state and
 must be included in protected backups.
 
 `GET /api/zones` reports `max_upload_bytes` for one extracted file.
-**Unreleased:** it also reports `max_multipart_body_bytes` for the complete
+**Since `2.1.32`:** it also reports `max_multipart_body_bytes` for the complete
 multipart request, including form fields and framing. The latter is the
 effective value after resolving the automatic configuration; either value can
 be `null` when unlimited. The Web UI uses these budgets to reject oversized

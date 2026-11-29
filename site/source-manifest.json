@@ -1,7 +1,7 @@
 {
   "site_version": "2.1",
-  "runtime_version": "2.1.31",
-  "source_commit": "1b1c7721f7eecc678afa590b15eff3c27276123d",
+  "runtime_version": "2.1.32",
+  "source_commit": "7ad38116c1746b17f2ce1330f95c69c1fa171909",
   "note": "Commit is context; file hashes pin the actual working-tree bytes.",
   "frontend": [
     {

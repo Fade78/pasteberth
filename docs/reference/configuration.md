@@ -85,11 +85,12 @@ operating-system listen backlog; the other numeric and size budgets may use
 `"unlimited"` where the operation supports it.
 
 `max_multipart_body_size` limits the complete multipart request, including
-framing and auxiliary fields. **Unreleased:** when omitted or set to `0`, it is automatically
-`max_upload_size` plus 4 MiB for multipart overhead. For example, the default
-20 MiB file limit gives a 24 MiB request budget; a 120 MiB file limit gives
-124 MiB. The file limit is global; the lower value displayed for a zone can
-vary with free disk space, so it is not used to freeze the automatic budget.
+framing and auxiliary fields. **Since `2.1.32`:** when omitted or set to `0`,
+it is automatically `max_upload_size` plus 4 MiB for multipart overhead. For
+example, the default 20 MiB file limit gives a 24 MiB request budget; a
+120 MiB file limit gives 124 MiB. The file limit is global; the lower value
+displayed for a zone can vary with free disk space, so it is not used to freeze
+the automatic budget.
 If the file limit is `"unlimited"`, the automatic request budget is also
 unlimited, and `audit` warns because request bodies are read into memory.
 An explicit positive size or `"unlimited"` overrides automatic sizing.
@@ -133,7 +134,7 @@ or a size string such as `"8KiB"` or `"20MiB"`.
 | `max_multipart_parts` | `32` | Multipart parts. |
 | `max_multipart_header_size` | `"8KiB"` | Headers of one multipart part. |
 | `max_multipart_field_name_length` | `256` | Multipart field name length. |
-| `max_multipart_body_size` | `0` (automatic; unreleased) | Complete multipart upload body; auto is `max_upload_size` plus 4 MiB, or unlimited when `max_upload_size` is unlimited. Version 2.1.31 defaults to `"24MiB"`. |
+| `max_multipart_body_size` | `0` (automatic) | Complete multipart upload body; auto is `max_upload_size` plus 4 MiB, or unlimited when `max_upload_size` is unlimited. Version 2.1.31 defaults to `"24MiB"`. |
 | `max_batch_names` | `10000` | Filenames in one batch selection. |
 | `max_batch_body_size` | `"2MiB"` | Batch/transfer and direct-drop JSON request body. |
 | `max_archive_size` | `"256MiB"` | Total uncompressed selected files. |
@@ -235,7 +236,7 @@ Each `[[zones]]` table defines one independent project area:
 |---|---:|---|
 | `id` | required | Lowercase API/UI identifier, 1–64 characters; starts with a letter or digit and may contain letters, digits, dots, hyphens, and underscores. |
 | `label` | `id` | Human-readable UI label. |
-| `type` | `local` | Only `local` is implemented in v2.1.31. |
+| `type` | `local` | Only `local` is implemented in v2.1.32. |
 | `directory` | required | Absolute path as seen by the server and the harness. |
 | `retain` | `10` | Number of managed items retained in the zone. |
 | `confirm_retention` | `true` | Default for the Web UI's confirmation preference: ask before retention cleanup or a same-name managed replacement. |
