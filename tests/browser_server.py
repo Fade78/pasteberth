@@ -20,9 +20,16 @@ URL_PREFIX = os.environ.get("PASTEBERTH_E2E_PREFIX", "")
 
 
 def _write_config(root: Path) -> Path:
+    max_upload_size = os.environ.get("PASTEBERTH_E2E_MAX_UPLOAD_SIZE", "20MiB")
+    max_multipart_body_size = os.environ.get("PASTEBERTH_E2E_MAX_MULTIPART_BODY_SIZE", "0")
+    multipart_setting = (
+        ""
+        if max_multipart_body_size == "absent"
+        else f"max_multipart_body_size = {json.dumps(max_multipart_body_size)}\n"
+    )
     text = f'''listen_address = "127.0.0.1"
 port = {PORT}
-max_upload_size = "20MiB"
+max_upload_size = {json.dumps(max_upload_size)}
 max_image_pixels = 25000000
 url_prefix = {json.dumps(URL_PREFIX)}
 allowed_hosts = ["localhost", "127.0.0.1", "::1"]
@@ -31,7 +38,7 @@ allow_unauthenticated_local = true
 log_level = "WARNING"
 
 [limits]
-request_queue_size = 64
+{multipart_setting}request_queue_size = 64
 max_active_requests = 256
 max_pending_requests = 32
 

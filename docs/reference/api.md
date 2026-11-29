@@ -121,6 +121,14 @@ listing reports `active`, `expired`, `revoked`, `suspended`, or `missing` grant
 states and the resolved zone IDs. The registry is external mutable state and
 must be included in protected backups.
 
+`GET /api/zones` reports `max_upload_bytes` for one extracted file.
+**Unreleased:** it also reports `max_multipart_body_bytes` for the complete
+multipart request, including form fields and framing. The latter is the
+effective value after resolving the automatic configuration; either value can
+be `null` when unlimited. The Web UI uses these budgets to reject oversized
+uploads before sending; a reverse proxy may impose an additional limit unknown
+to Pasteberth.
+
 `/api/zones/{id}/items` returns `{"zone":"id","items":[...]}` and covers images,
 UTF-8 text, and opaque binary content such as PDFs. Each overview zone reports
 `busy`, copied-list formatting settings, whether ZIP download is enabled, its

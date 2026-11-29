@@ -45,6 +45,7 @@ _FILE_GROUP_RE = re.compile(r"^[A-Za-z0-9_.@+-]{1,128}$")
 _URL_PREFIX_RE = re.compile(r"/(?:[A-Za-z0-9._~-]+)(?:/[A-Za-z0-9._~-]+)*")
 
 DEFAULT_MAX_UPLOAD_BYTES = 20 * 1024**2
+DEFAULT_MULTIPART_OVERHEAD_BYTES = 4 * 1024**2
 DEFAULT_MAX_IMAGE_PIXELS = 25_000_000
 DEFAULT_MIN_FREE_PERCENT = 2.0
 _SIZE_UNITS = {
@@ -206,7 +207,8 @@ class LimitsConfig:
     max_multipart_parts: int | None = 32
     max_multipart_header_bytes: int | None = 8 * 1024
     max_multipart_field_name_length: int | None = 256
-    max_multipart_body_bytes: int | None = 24 * 1024**2
+    # 0 means derive the complete request budget from max_upload_bytes.
+    max_multipart_body_bytes: int | None = 0
     max_batch_names: int | None = 10_000
     max_batch_body_bytes: int | None = 2 * 1024**2
     max_archive_bytes: int | None = 256 * 1024**2
@@ -259,6 +261,16 @@ class Config:
     config_path: Path
     warnings: list[str] = field(default_factory=list)
     using_default_config: bool = False
+
+    @property
+    def effective_multipart_body_bytes(self) -> int | None:
+        """Resolve the automatic multipart budget against the file limit."""
+        configured = self.limits.max_multipart_body_bytes
+        if configured != 0:
+            return configured
+        if self.max_upload_bytes is None:
+            return None
+        return self.max_upload_bytes + DEFAULT_MULTIPART_OVERHEAD_BYTES
 
     def password_file(self) -> Path:
         """Return the password hash location (0600, never a symlink)."""
@@ -442,6 +454,16 @@ def _parse_limits(raw: object, warnings: list[str]) -> LimitsConfig:
     def size(key: str, default: int | None) -> int | None:
         return _parse_limit(table.get(key, default), f"[limits] '{key}'", size=True)
 
+    def multipart_body_size() -> int | None:
+        value = table.get("max_multipart_body_size", 0)
+        if not isinstance(value, bool) and isinstance(value, (int, float)) and value == 0:
+            return 0
+        if isinstance(value, str):
+            zero = re.fullmatch(r"\s*0+(?:\.0+)?\s*([A-Za-z]*)\s*", value)
+            if zero and zero.group(1).upper() in _SIZE_UNITS:
+                return 0
+        return _parse_limit(value, "[limits] 'max_multipart_body_size'", size=True)
+
     def seconds(key: str, default: float | None) -> float | None:
         value = table.get(key, default)
         if value is None or (
@@ -472,7 +494,7 @@ def _parse_limits(raw: object, warnings: list[str]) -> LimitsConfig:
         max_multipart_parts=integer("max_multipart_parts", 32),
         max_multipart_header_bytes=size("max_multipart_header_size", 8 * 1024),
         max_multipart_field_name_length=integer("max_multipart_field_name_length", 256),
-        max_multipart_body_bytes=size("max_multipart_body_size", 24 * 1024**2),
+        max_multipart_body_bytes=multipart_body_size(),
         max_batch_names=integer("max_batch_names", 10_000),
         max_batch_body_bytes=size("max_batch_body_size", 2 * 1024**2),
         max_archive_bytes=size("max_archive_size", 256 * 1024**2),

@@ -931,8 +931,8 @@ accept_doc = true
 log_level = "INFO"
 
 # Most values below accept "unlimited"; request_queue_size is always positive
-# because it configures the OS listen backlog. These are operational budgets,
-# not additional upload ceilings.
+# because it configures the OS listen backlog. Multipart request size includes
+# form data; 0 derives it from max_upload_size plus a 4 MiB framing allowance.
 [limits]
 max_image_dimension = 16384
 max_image_raw_size = "256MiB"
@@ -946,6 +946,7 @@ max_multipart_boundary_length = 70
 max_multipart_parts = 32
 max_multipart_header_size = "8KiB"
 max_multipart_field_name_length = 256
+max_multipart_body_size = 0         # automatic; explicit sizes and "unlimited" supported
 max_batch_names = 10000
 max_batch_body_size = "2MiB"
 max_comment_body_size = "8KiB"
@@ -1440,6 +1441,19 @@ def _cmd_audit(args: argparse.Namespace) -> int:
             print(f"ERROR configuration: {exc}", file=sys.stderr)
             return 2
     warnings.extend(cfg.warnings)
+    multipart_limit = cfg.effective_multipart_body_bytes
+    if multipart_limit is None and cfg.limits.max_multipart_body_bytes == 0:
+        warnings.append(
+            "automatic multipart request size is unlimited because max_upload_size "
+            "is unlimited; request bodies are read into memory"
+        )
+    elif multipart_limit is not None and (
+        cfg.max_upload_bytes is None or multipart_limit <= cfg.max_upload_bytes
+    ):
+        warnings.append(
+            "max_multipart_body_size limits browser uploads below max_upload_size "
+            "because the request also includes multipart framing; review both limits"
+        )
 
     if config_path is not None:
         config_errors, _ = _audit_regular_file(

@@ -245,10 +245,18 @@ daemon must validate and publish the deposit.
 ### An upload returns `413`, `507`, or `503`
 
 `413 too_large` can come from content, multipart framing, other request budgets,
-or the proxy. Raising `max_upload_size` alone may leave the independent
-`max_multipart_body_size` or proxy limit unchanged. `507 storage_low` indicates
+or the proxy. **Unreleased:** an omitted or zero `max_multipart_body_size`
+follows `max_upload_size` automatically; an explicitly configured multipart or
+proxy limit remains independent. Version 2.1.31 instead uses a 24 MiB default
+when omitted. `507 storage_low` indicates
 the zone filesystem's free-space reserve would be crossed; retention is not a
 promise to make space before accepting any upload.
+
+**Unreleased:** the Web UI checks known file and multipart limits before sending and shows the
+multipart request budget in the zone's upload details. A proxy may enforce a
+smaller limit that Pasteberth cannot see. Some browser or proxy connection
+failures do not expose an HTTP response; check both the network and proxy body
+limits instead of assuming that either is the cause.
 
 `503 retention_error` can occur after the item was published. Refresh history
 and inspect logs before retrying or replacing it. `503 server_busy` means

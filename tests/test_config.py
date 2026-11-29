@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PasteBerth.runtime.config import (
     ConfigError,
+    DEFAULT_MULTIPART_OVERHEAD_BYTES,
     build_default_config,
     check_startup_policy,
     default_config_path,
@@ -371,6 +372,46 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(cfg.limits.max_pending_requests, 3)
         self.assertEqual(cfg.limits.http_header_timeout_seconds, 0.25)
         self.assertIsNone(cfg.limits.http_request_timeout_seconds)
+
+    def test_multipart_body_budget_is_automatic_when_absent_or_zero(self):
+        expected = 120 * 1024**2 + DEFAULT_MULTIPART_OVERHEAD_BYTES
+        for limits in (
+            None,
+            {"max_multipart_parts": 32},
+            {"max_multipart_body_size": 0},
+            {"max_multipart_body_size": "0"},
+            {"max_multipart_body_size": "0MiB"},
+        ):
+            with self.subTest(limits=limits):
+                cfg = make_cfg(self.tmp, max_upload_size="120MiB", limits=limits)
+                self.assertEqual(cfg.limits.max_multipart_body_bytes, 0)
+                self.assertEqual(cfg.effective_multipart_body_bytes, expected)
+                self.assertEqual(
+                    replace(cfg, max_upload_bytes=10).effective_multipart_body_bytes,
+                    10 + DEFAULT_MULTIPART_OVERHEAD_BYTES,
+                )
+
+    def test_multipart_body_budget_explicit_and_unlimited(self):
+        explicit = make_cfg(
+            self.tmp,
+            max_upload_size="120MiB",
+            limits={"max_multipart_body_size": "24MiB"},
+        )
+        self.assertEqual(explicit.effective_multipart_body_bytes, 24 * 1024**2)
+        unlimited_request = make_cfg(
+            self.tmp,
+            max_upload_size="120MiB",
+            limits={"max_multipart_body_size": "unlimited"},
+        )
+        self.assertIsNone(unlimited_request.effective_multipart_body_bytes)
+        unlimited_file = make_cfg(self.tmp, max_upload_size="unlimited")
+        self.assertEqual(unlimited_file.limits.max_multipart_body_bytes, 0)
+        self.assertIsNone(unlimited_file.effective_multipart_body_bytes)
+        default = build_default_config()
+        self.assertEqual(default.effective_multipart_body_bytes, 24 * 1024**2)
+        for invalid in (-1, True, "0GiBs", "invalid"):
+            with self.subTest(value=invalid), self.assertRaises(ConfigError):
+                make_cfg(self.tmp, limits={"max_multipart_body_size": invalid})
 
     def test_archive_handle_budgets(self):
         defaults = make_cfg(self.tmp)

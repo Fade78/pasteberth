@@ -801,6 +801,7 @@ class PasteService:
         return {
             "auth_enabled": self.auth_enabled,
             "max_upload_bytes": self.cfg.max_upload_bytes,
+            "max_multipart_body_bytes": self.cfg.effective_multipart_body_bytes,
             "max_image_pixels": self.cfg.max_image_pixels,
             "max_archive_files": self.cfg.limits.max_archive_files,
             "show_full_path": self.cfg.show_full_path,

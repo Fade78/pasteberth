@@ -4,6 +4,15 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+### Upload Limits
+
+- derive the multipart request budget from `max_upload_size` plus 4 MiB when
+  `max_multipart_body_size` is absent or zero; explicit sizes remain authoritative;
+- show the request budget and reject known oversized browser uploads before
+  sending, including form overhead;
+- warn about restrictive explicit multipart budgets and unlimited automatic
+  requests, and document the automatic setting in generated configurations.
+
 ## [2.1.31] - 2026-10-29
 
 ### Zone Identifiers

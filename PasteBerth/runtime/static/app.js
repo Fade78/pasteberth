@@ -30,6 +30,8 @@
     tokenAdmin: null,
     accessRequestInFlight: false,
     showFullPath: true,
+    maxUploadBytes: null,
+    maxMultipartBodyBytes: null,
     maxArchiveFiles: null,
     offline: false,
     selectedByZone: Object.create(null),
@@ -280,8 +282,17 @@
       const requestOptions = Object.assign({}, options || {});
       const redirectOnUnauthorized = requestOptions.redirectOnUnauthorized !== false;
       delete requestOptions.redirectOnUnauthorized;
-      requestOptions.headers = Object.assign({ Accept: "application/json" }, requestOptions.headers || {});
-      res = await fetch(appPath(path), requestOptions);
+      if (path instanceof Request) {
+        const headers = new Headers(path.headers);
+        headers.set("Accept", "application/json");
+        for (const [name, value] of Object.entries(requestOptions.headers || {})) {
+          headers.set(name, value);
+        }
+        requestOptions.headers = headers;
+      } else {
+        requestOptions.headers = Object.assign({ Accept: "application/json" }, requestOptions.headers || {});
+      }
+      res = await fetch(path instanceof Request ? path : appPath(path), requestOptions);
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
       throw new Error("network unreachable");
@@ -1815,11 +1826,16 @@
     uploadLimit.textContent = zone.upload_limit_bytes == null
       ? "Maximum upload: unavailable"
       : `Maximum upload: ${fmtBytes(zone.upload_limit_bytes)}`;
+    const requestLimit = document.createElement("p");
+    requestLimit.textContent = state.maxMultipartBodyBytes == null
+      ? ""
+      : `Multipart request limit: ${fmtBytes(state.maxMultipartBodyBytes)} (includes form data)`;
+    requestLimit.hidden = state.maxMultipartBodyBytes == null;
     const retentionInfo = document.createElement("p");
     retentionInfo.textContent = limit == null
       ? "Retention: unlimited"
       : `Retention: ${limit} files`;
-    panel.append(uploadLimit, retentionInfo);
+    panel.append(uploadLimit, requestLimit, retentionInfo);
     wrap.append(count, panel);
 
     let hovering = false;
@@ -3275,6 +3291,8 @@
       updateNewItemState(nextZones);
       state.authEnabled = overview.auth_enabled !== false;
       state.showFullPath = overview.show_full_path !== false;
+      state.maxUploadBytes = validByteLimit(overview.max_upload_bytes);
+      state.maxMultipartBodyBytes = validByteLimit(overview.max_multipart_body_bytes);
       state.maxArchiveFiles = overview.max_archive_files ?? null;
       logoutForm.hidden = !state.authEnabled;
       if (!state.authEnabled) {
@@ -3473,6 +3491,57 @@
     return `Zone is full; ${deletedCount} oldest managed ${itemLabel} removed`;
   }
 
+  function validByteLimit(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  }
+
+  function uploadSizeError(message) {
+    const error = new Error(message);
+    error.code = "too_large";
+    error.status = 413;
+    error.preflight = true;
+    return error;
+  }
+
+  function multipartBoundary(request) {
+    const contentType = request.headers.get("Content-Type") || "";
+    const match = contentType.match(/(?:^|;)\s*boundary=(?:"([^"]+)"|([^;]+))/i);
+    return match ? (match[1] || match[2]).trim() : null;
+  }
+
+  async function prepareSizedMultipart(path, form) {
+    // Measure native multipart framing with empty files, never the file bytes.
+    // Retain the actual Request so the boundary used for sizing is also sent.
+    const request = new Request(new URL(appPath(path), window.location.href), {
+      method: "POST",
+      body: form,
+    });
+    const sample = new FormData();
+    let fileBytes = 0;
+    let parts = 0;
+    for (const [name, value] of form) {
+      parts += 1;
+      if (typeof value === "string") {
+        sample.append(name, value);
+      } else {
+        fileBytes += value.size;
+        sample.append(name, new Blob([], { type: value.type }), value.name);
+      }
+    }
+    const probe = new Request("https://pasteberth.invalid/", {
+      method: "POST",
+      body: sample,
+    });
+    const actualBoundary = multipartBoundary(request);
+    const probeBoundary = multipartBoundary(probe);
+    if (!actualBoundary || !probeBoundary) throw new Error("multipart boundary unavailable");
+    const framingBytes = (await probe.arrayBuffer()).byteLength;
+    const size = framingBytes + fileBytes
+      + (actualBoundary.length - probeBoundary.length) * (parts + 1);
+    if (!Number.isSafeInteger(size) || size < 0) throw new Error("multipart size unavailable");
+    return { request, size };
+  }
+
   async function upload(
     zoneId,
     file,
@@ -3483,6 +3552,7 @@
       notify = true,
       warnCapacity = true,
       creationMethod = "web_paste",
+      onFailure = null,
     } = {},
   ) {
     if (!file) return;
@@ -3492,6 +3562,14 @@
     refreshGeneration += 1;
     if (activeRefreshController) activeRefreshController.abort();
     try {
+      if (state.maxUploadBytes != null && file.size > state.maxUploadBytes) {
+        throw uploadSizeError(`Content is too large (maximum ${fmtBytes(state.maxUploadBytes)})`);
+      }
+      if (state.maxMultipartBodyBytes != null && file.size >= state.maxMultipartBodyBytes) {
+        throw uploadSizeError(
+          `Upload request is too large (maximum ${fmtBytes(state.maxMultipartBodyBytes)}, including form data)`,
+        );
+      }
       if (preserveName && !allowReplace && file.name && hasManagedName(zoneId, file.name)) {
         allowReplace = await confirmReplacement(zoneId, file.name);
         if (!allowReplace) return null;
@@ -3512,8 +3590,23 @@
       if (preserveName) fd.append("preserve_name", "1");
       if (allowReplace) fd.append("replace", "1");
       fd.append("creation_method", creationMethod);
-      const item = await api(`/api/zones/${encodeURIComponent(zoneId)}/items`,
-        { method: "POST", body: fd });
+      const uploadPath = `/api/zones/${encodeURIComponent(zoneId)}/items`;
+      let prepared = null;
+      if (state.maxMultipartBodyBytes != null) {
+        try {
+          prepared = await prepareSizedMultipart(uploadPath, fd);
+        } catch (_) {
+          // Older browsers or offline adapters can still use native FormData.
+        }
+      }
+      if (prepared && prepared.size > state.maxMultipartBodyBytes) {
+        throw uploadSizeError(
+          `Upload request is too large (maximum ${fmtBytes(state.maxMultipartBodyBytes)}, including form data)`,
+        );
+      }
+      const item = prepared
+        ? await api(prepared.request)
+        : await api(uploadPath, { method: "POST", body: fd });
       refreshGeneration += 1;
       if (activeRefreshController) activeRefreshController.abort();
       recordUploadedItem(zoneId, item);
@@ -3542,8 +3635,9 @@
       }
       return item;
     } catch (err) {
+      if (typeof onFailure === "function") onFailure(err);
       if (err.status === 413) {
-        if (notify) toast("Content is too large for this server", "error");
+        if (notify) toast(err.preflight ? err.message : "Content is too large for this server", "error");
       }
       else if (err.status === 507) {
         if (notify) toast(
@@ -3565,6 +3659,7 @@
             autoCopy,
             notify,
             creationMethod,
+            onFailure,
           });
         }
       }
@@ -3572,7 +3667,12 @@
         if (err.code === "retention_error") {
           try { await refresh(); } catch (_) { /* keep the original error visible */ }
         }
-        if (notify) toast(err.message, "error");
+        if (notify) toast(
+          err.message === "network unreachable"
+            ? "Upload failed: connection error or request-size limit"
+            : err.message,
+          "error",
+        );
       }
     } finally {
       if (zoneEl) zoneEl.classList.remove("busy");
@@ -3605,17 +3705,23 @@
     if (activeRefreshController) activeRefreshController.abort();
     const successful = [];
     let failed = 0;
+    let tooLarge = 0;
     try {
       // Keep each request independent: one bad file must not cancel the rest,
       // and the normal single-upload size/memory limits still apply.
       for (const candidate of batch) {
+        let failure = null;
         const item = await uploadCandidate(zoneId, candidate, {
           autoCopy: false,
           notify: false,
           warnCapacity: false,
+          onFailure: error => { failure = error; },
         });
         if (item) successful.push(item);
-        else failed += 1;
+        else {
+          failed += 1;
+          if (failure?.status === 413) tooLarge += 1;
+        }
       }
       const zone = state.zones.find(item => item.id === zoneId);
       if (zone && successful.length) {
@@ -3632,9 +3738,13 @@
         0,
       );
       const retentionWarning = retentionWarningMessage(retentionDeleted);
+      const sizeWarning = tooLarge
+        ? `; ${tooLarge} ${tooLarge === 1 ? "exceeds" : "exceed"} the size limit`
+        : "";
       if (successful.length && failed) {
         toast(
-          `${successful.length} files uploaded, ${failed} failed`
+          `${successful.length} ${successful.length === 1 ? "file" : "files"} uploaded, ${failed} failed`
+            + sizeWarning
             + (retentionWarning ? `; ${retentionWarning}` : ""),
           "error",
         );
@@ -3645,7 +3755,12 @@
           retentionWarning ? "warning" : "info",
         );
       } else {
-        toast("No files were uploaded", "error");
+        toast(
+          tooLarge === failed
+            ? "No files were uploaded: the files exceed the size limit"
+            : `No files were uploaded${sizeWarning}`,
+          "error",
+        );
       }
     } catch (err) {
       if (err.status === 413) toast("Content is too large for this server", "error");

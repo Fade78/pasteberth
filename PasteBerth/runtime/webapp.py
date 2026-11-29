@@ -2017,7 +2017,7 @@ def make_handler(
             ctype = ctype_raw.split(";")[0].strip().lower()
             creation_method = "web_paste"
             body_limit = (
-                cfg.limits.max_multipart_body_bytes
+                cfg.effective_multipart_body_bytes
                 if ctype == "multipart/form-data"
                 else cfg.max_upload_bytes
             )

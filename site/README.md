@@ -1,8 +1,8 @@
 # Pasteberth Presentation Site
 
-Static presentation **site 2.1**, integrated with the **2.1.31 product
-frontend**. The interactive demo uses a memory adapter, not production
-authentication or storage.
+Static presentation **site 2.1**, integrated with the **working-tree product
+frontend** based on 2.1.31 and including unreleased upload-limit changes. The
+interactive demo uses a memory adapter, not production authentication or storage.
 English by default, French selectable; the actual product UI remains English.
 No framework, backend changes, telemetry, remote fonts or deployment.
 
@@ -200,7 +200,7 @@ and **simulated demo**, not a genuine daemon installation.
 
 ## Verification Scope
 
-The site checks below were rerun on 29 October 2026; machine-readable
+The site checks below were rerun on 29 November 2026; machine-readable
 reports include UTC timestamps and tested artifact hashes. No archive test count
 is evidence for this revision.
 
@@ -275,7 +275,7 @@ preview images, old QA success reports or private screenshots were imported.
 **The screenshots remain historical 2.1.18 captures from the archive dated
 8 September 2026**, not screenshots of runtime 2.1.31. Their inherited capture
 method and exact hashes are documented separately. The interactive demo, by
-contrast, uses the 2.1.31 frontend and a memory-only adapter. Its displayed
+contrast, uses the working-tree frontend and a memory-only adapter. Its displayed
 runtime version is 2.1.31, not a daemon certification.
 
 Demo uploads are limited to 8 MiB per file and 32 MiB of files in total; this is

@@ -525,6 +525,8 @@ class TestConfigurationDepot(unittest.TestCase):
             content,
         )
         self.assertIn("structural pixel budget", content)
+        self.assertIn("max_multipart_body_size = 0", content)
+        self.assertIn("max_upload_size plus a 4 MiB framing allowance", content)
         self.assertIn("Keep this listener on loopback", content)
         self.assertIn("show_full_path = true", content)
         self.assertIn("configuration generated", proc.stdout)
@@ -626,6 +628,34 @@ class TestConfigurationDepot(unittest.TestCase):
         proc = run_cli(["audit", "--config", str(cfg)])
         self.assertIn("wildcard", proc.stdout)
         self.assertIn("WARNING", proc.stdout)
+
+    def test_audit_warns_when_multipart_limit_constrains_browser_uploads(self):
+        for file_limit, body_limit, should_warn in (
+            ("120MiB", 0, False),
+            ("120MiB", "24MiB", True),
+            ("24MiB", "24MiB", True),
+            ("20MiB", "24MiB", False),
+            ("unlimited", "24MiB", True),
+            ("unlimited", 0, False),
+            ("120MiB", "unlimited", False),
+        ):
+            with self.subTest(file_limit=file_limit, body_limit=body_limit):
+                cfg = write_config(
+                    self.tmp,
+                    max_upload_size=file_limit,
+                    limits={"max_multipart_body_size": body_limit},
+                )
+                proc = run_cli(["audit", "--config", str(cfg)])
+                self.assertEqual(
+                    "max_multipart_body_size limits browser uploads" in proc.stdout,
+                    should_warn,
+                )
+
+    def test_audit_warns_when_automatic_multipart_budget_is_unlimited(self):
+        cfg = write_config(self.tmp, max_upload_size="unlimited")
+        proc = run_cli(["audit", "--config", str(cfg)])
+        self.assertIn("automatic multipart request size is unlimited", proc.stdout)
+        self.assertIn("request bodies are read into memory", proc.stdout)
 
     def test_audit_accept_tous_faux_avertit(self):
         with socket.socket() as probe:

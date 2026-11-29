@@ -60,6 +60,10 @@ E2E_BROWSER=firefox npm run test:e2e
 npm run test:e2e:mounted
 npm run test:e2e:dotted
 npm run test:e2e:dotted:mounted
+npm run test:e2e:upload-limits
+npm run test:e2e:upload-limits:mounted
+npm run test:e2e:upload-auto
+npm run test:e2e:upload-auto:absent
 E2E_BROWSER=firefox npm run test:e2e:all
 ```
 
@@ -68,7 +72,8 @@ documented dependency installation for the host or the CI container image.
 `test:all` runs Python and `test:e2e:all` in parallel. The browser defaults to
 Chromium, so it does not by itself run both browser engines; set `E2E_BROWSER`
 to run Firefox. `test:e2e:all` includes the `/paste` mounted deployment suite
-and dotted discovered-zone workflows at both root and mounted paths.
+and dotted discovered-zone and upload-limit workflows at both root and mounted paths,
+including automatic multipart budgets with zero or absent configuration.
 
 The tests cover storage ownership and recovery, image validation and content
 classification, filenames and replacement, configuration and startup policy,

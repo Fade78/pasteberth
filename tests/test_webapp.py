@@ -164,6 +164,13 @@ class TestLimiteUpload(Base):
 class TestLimiteMultipart(Base):
     config_kwargs = {"limits": {"max_multipart_body_size": "1KiB"}}
 
+    def test_overview_publishes_file_and_multipart_limits(self):
+        status, _, body = self.req("GET", "/api/zones?schema=items")
+        self.assertEqual(status, 200, body)
+        overview = json_of(body)
+        self.assertEqual(overview["max_upload_bytes"], self.server.cfg.max_upload_bytes)
+        self.assertEqual(overview["max_multipart_body_bytes"], 1024)
+
     def test_corps_multipart_trop_grand_est_refuse_avant_le_service(self):
         body, content_type = build_multipart(
             filename="framing.txt",
@@ -180,6 +187,53 @@ class TestLimiteMultipart(Base):
         )
         self.assertEqual(status, 413)
         self.assertEqual(json_of(response)["error"]["code"], "too_large")
+
+
+class TestUnlimitedMultipart(Base):
+    config_kwargs = {"limits": {"max_multipart_body_size": "unlimited"}}
+
+    def test_overview_reports_unlimited_multipart_budget_as_null(self):
+        status, _, body = self.req("GET", "/api/zones?schema=items")
+        self.assertEqual(status, 200, body)
+        self.assertIsNone(json_of(body)["max_multipart_body_bytes"])
+
+
+class TestAutomaticMultipart(Base):
+    config_kwargs = {"max_upload_size": "1KiB"}
+
+    def test_default_budget_accepts_file_at_content_limit(self):
+        status, _, body = self.req("GET", "/api/zones?schema=items")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json_of(body)["max_multipart_body_bytes"], 1024 + 4 * 1024**2)
+        multipart, content_type = build_multipart(
+            filename="exact.txt",
+            data=b"x" * 1024,
+            content_type="text/plain",
+            extra_fields={"preserve_name": "1"},
+        )
+        status, _, body = self.req(
+            "POST", "/api/zones/default/items", body=multipart,
+            headers={"Content-Type": content_type},
+        )
+        self.assertEqual(status, 201, body)
+
+
+class TestZeroMultipart(TestAutomaticMultipart):
+    config_kwargs = {
+        "max_upload_size": "1KiB",
+        "limits": {"max_multipart_body_size": 0},
+    }
+
+
+class TestAutomaticUnlimitedMultipart(Base):
+    config_kwargs = {"max_upload_size": "unlimited"}
+
+    def test_overview_reports_unlimited_file_and_automatic_request_budgets(self):
+        status, _, body = self.req("GET", "/api/zones?schema=items")
+        self.assertEqual(status, 200, body)
+        overview = json_of(body)
+        self.assertIsNone(overview["max_upload_bytes"])
+        self.assertIsNone(overview["max_multipart_body_bytes"])
 
 
 class TestSidecarZone(Base):

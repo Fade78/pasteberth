@@ -7,7 +7,11 @@
     "test:e2e:mounted": "PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/mounted.spec.js",
     "test:e2e:dotted": "PASTEBERTH_E2E_DOTTED_ZONE=1 playwright test tests/e2e/dotted.spec.js",
     "test:e2e:dotted:mounted": "PASTEBERTH_E2E_DOTTED_ZONE=1 PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/dotted.spec.js",
-    "test:e2e:all": "npm run test:e2e && npm run test:e2e:mounted && npm run test:e2e:dotted && npm run test:e2e:dotted:mounted"
+    "test:e2e:upload-limits": "PASTEBERTH_E2E_MAX_UPLOAD_SIZE=16MiB PASTEBERTH_E2E_MAX_MULTIPART_BODY_SIZE=2MiB playwright test tests/e2e/upload-limits.spec.js",
+    "test:e2e:upload-limits:mounted": "PASTEBERTH_E2E_MAX_UPLOAD_SIZE=16MiB PASTEBERTH_E2E_MAX_MULTIPART_BODY_SIZE=2MiB PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/upload-limits.spec.js",
+    "test:e2e:upload-auto": "PASTEBERTH_E2E_MAX_UPLOAD_SIZE=25MiB PASTEBERTH_E2E_MAX_MULTIPART_BODY_SIZE=0 playwright test tests/e2e/upload-auto.spec.js",
+    "test:e2e:upload-auto:absent": "PASTEBERTH_E2E_MAX_UPLOAD_SIZE=25MiB PASTEBERTH_E2E_MAX_MULTIPART_BODY_SIZE=absent PASTEBERTH_E2E_PREFIX=/paste playwright test tests/e2e/upload-auto.spec.js",
+    "test:e2e:all": "npm run test:e2e && npm run test:e2e:mounted && npm run test:e2e:dotted && npm run test:e2e:dotted:mounted && npm run test:e2e:upload-limits && npm run test:e2e:upload-limits:mounted && npm run test:e2e:upload-auto && npm run test:e2e:upload-auto:absent"
   },
   "devDependencies": {
     "@playwright/test": "1.58.0"

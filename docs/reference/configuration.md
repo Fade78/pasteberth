@@ -61,9 +61,9 @@ All three `accept_*` switches may be disabled, but disabling all of them
 refuses every upload.
 
 The `max_upload_size` limit applies to the extracted content. Multipart framing
-and all other operational budgets are controlled in the optional `[limits]`
-table. Most numeric or size values there accept `"unlimited"`; the listen
-backlog is the exception.
+and other operational budgets are controlled in the optional `[limits]` table.
+Most numeric or size values there accept `"unlimited"`; the listen backlog is
+the exception.
 
 The available `[limits]` keys are `max_image_dimension`, `max_image_raw_size`,
 `max_filename_length`, `max_filename_size`, `max_png_chunks`,
@@ -84,11 +84,26 @@ The available `[limits]` keys are `max_image_dimension`, `max_image_raw_size`,
 operating-system listen backlog; the other numeric and size budgets may use
 `"unlimited"` where the operation supports it.
 
-`max_multipart_body_size` defaults to `24MiB` and limits the complete multipart
-request, including framing and auxiliary fields. It is independent from
-`max_upload_size`, whose limit applies to the extracted content. The archive
-limits default to `256MiB` of uncompressed selected files and `300` seconds of
-total streaming time; ZIP output remains streamed without a temporary archive.
+`max_multipart_body_size` limits the complete multipart request, including
+framing and auxiliary fields. **Unreleased:** when omitted or set to `0`, it is automatically
+`max_upload_size` plus 4 MiB for multipart overhead. For example, the default
+20 MiB file limit gives a 24 MiB request budget; a 120 MiB file limit gives
+124 MiB. The file limit is global; the lower value displayed for a zone can
+vary with free disk space, so it is not used to freeze the automatic budget.
+If the file limit is `"unlimited"`, the automatic request budget is also
+unlimited, and `audit` warns because request bodies are read into memory.
+An explicit positive size or `"unlimited"` overrides automatic sizing.
+An unusually large multipart envelope can still exceed the 4 MiB allowance.
+In 2.1.31, omission used a fixed 24 MiB budget even when the file limit was
+unlimited. To retain that protection after upgrading, explicitly set
+`max_multipart_body_size = "24MiB"`.
+`pasteberth audit` warns when an explicit request budget is no larger than the
+file limit, or when the file limit is unlimited but the request budget is finite.
+The Web UI shows both limits and checks known budgets before sending; the daemon
+remains authoritative and a proxy may impose a smaller unknown limit.
+The archive limits default to `256MiB` of uncompressed selected files and
+`300` seconds of total streaming time; ZIP output remains streamed without a
+temporary archive.
 
 **Since `2.1.22`:** `max_archive_files = 64` bounds retained source
 handles per ZIP; `max_active_archives = 4` bounds concurrent ZIP acquisitions and
@@ -118,7 +133,7 @@ or a size string such as `"8KiB"` or `"20MiB"`.
 | `max_multipart_parts` | `32` | Multipart parts. |
 | `max_multipart_header_size` | `"8KiB"` | Headers of one multipart part. |
 | `max_multipart_field_name_length` | `256` | Multipart field name length. |
-| `max_multipart_body_size` | `"24MiB"` | Complete multipart upload body. |
+| `max_multipart_body_size` | `0` (automatic; unreleased) | Complete multipart upload body; auto is `max_upload_size` plus 4 MiB, or unlimited when `max_upload_size` is unlimited. Version 2.1.31 defaults to `"24MiB"`. |
 | `max_batch_names` | `10000` | Filenames in one batch selection. |
 | `max_batch_body_size` | `"2MiB"` | Batch/transfer and direct-drop JSON request body. |
 | `max_archive_size` | `"256MiB"` | Total uncompressed selected files. |

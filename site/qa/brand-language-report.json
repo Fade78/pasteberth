@@ -496,7 +496,7 @@
     {
       "name": "Current frontend equals runtime assets/product/app.js",
       "passed": true,
-      "detail": "d6eeb6d7ae911fcf2ee6828ac05d97607daab1520aa29819472c6ffda9951f8d"
+      "detail": "fd4a8d60a810c0f6be7073e90c98d4060d6288fad1a9a3bd123c824cd43de9ab"
     },
     {
       "name": "Current frontend equals runtime assets/product/style.css",
@@ -531,6 +531,6 @@
     "passed": 72,
     "failed": 0
   },
-  "checked_at": "2026-10-29T08:07:33.743048+00:00",
-  "preview_sha256": "712fc949221b3c87c429f3a13a8aefd1b9065c079f8a18827fe666ba03766bb8"
+  "checked_at": "2026-11-29T12:53:35.098488+00:00",
+  "preview_sha256": "48b75194859009fbb9b651f62c9d6299d2516dd6d891fe99025875cf07fed266"
 }

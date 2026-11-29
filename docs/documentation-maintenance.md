@@ -118,7 +118,8 @@ site sources distinct from generated `demo.html`, `preview.html`, and
 `assets/example-data.js`.
 
 Screenshots have separate provenance. The imported 2.1.18 captures are labelled
-historical; the interactive demo uses the 2.1.31 frontend and a memory backend.
+historical; the interactive demo uses the working-tree frontend based on 2.1.31
+and a memory backend.
 Do not relabel screenshots when rebuilding JavaScript. New genuine-product
 captures need an isolated daemon, synthetic data, and recorded source/method.
 

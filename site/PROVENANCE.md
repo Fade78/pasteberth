@@ -3,9 +3,9 @@
 ## Current Source
 
 This is the repository integration of the approved **presentation site 2.1**,
-not an independent Pasteberth release. Its interactive demo uses the product
-frontend from **2.1.31** with a memory-only adapter. Runtime `__version__` and
-`pyproject.toml` agree on **2.1.31**.
+not an independent Pasteberth release. Its interactive demo uses the working-tree
+frontend based on **2.1.31**, including unreleased upload-limit changes, with a
+memory-only adapter. Runtime `__version__` and `pyproject.toml` agree on **2.1.31**.
 Transfers, asynchronous discovery and `first-directory` labels shipped in 2.1.19.
 
 The 2.1.22 frontend added a date to card timestamps when stored `created_at`
