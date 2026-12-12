@@ -422,6 +422,7 @@ test.describe("timestamps", () => {
     await mockItems(page, [{ filename: "unchanged.bin", created_at: "2026-01-01T12:00:00Z" }]);
     await openApp(page);
     const zone = page.locator('.zone[data-zone="default"]');
+    const zoneElement = await zone.elementHandle();
     await expect(zone.locator(".dims")).toHaveText("Bin · 4 B · 12:00:00 PM");
     const tooltip = await zone.locator(".thumb-wrap").getAttribute("title");
 
@@ -429,6 +430,7 @@ test.describe("timestamps", () => {
     const poll = page.waitForResponse(response => response.url().endsWith("/api/zones?schema=items"));
     await page.clock.fastForward(10_000);
     await poll;
+    expect(await zoneElement.evaluate(element => element.isConnected)).toBe(true);
     await expect(zone.locator(".dims")).toHaveText("Bin · 4 B · 01/01/2026 12:00:00 PM");
     await expect(zone.locator(".thumb-wrap")).toHaveAttribute("title", tooltip);
     await expect(zone.locator(".new-badge")).toHaveCount(0);
@@ -1045,8 +1047,11 @@ test("les options filtrent les groupes vides et les compteurs", async ({ page })
   await expect(options).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("checkbox", { name: "Hide empty groups" })).toBeFocused();
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page.locator(".group-options-dropdown")).toHaveCount(0);
+  await expect(page.locator(".group-options-dropdown")).toBeVisible();
+  await expect(options).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
   await expect(options).toHaveAttribute("aria-expanded", "false");
+  await expect(options).toBeFocused();
 
   await options.click();
   await expect(options).toHaveAttribute("aria-expanded", "true");
@@ -1063,6 +1068,68 @@ test("les options filtrent les groupes vides et les compteurs", async ({ page })
   await page.getByRole("checkbox", { name: "Show zone counts" }).click();
   await expect(page.getByRole("button", { name: "All" })).toHaveText("All");
   await expect(page.getByRole("button", { name: "Group options" })).toBeFocused();
+});
+
+test("diffère les changements de données pendant l'utilisation d'un menu", async ({ page }) => {
+  await uploadNamedItem(page, "default", "before-refresh.txt", "before");
+  await openApp(page);
+  const defaultZone = page.locator('.zone[data-zone="default"]');
+  const secondaryZone = page.locator('.zone[data-zone="secondary"]');
+  const secondaryElement = await secondaryZone.elementHandle();
+  const options = page.getByRole("button", { name: "Group options" });
+
+  await options.click();
+  const dropdown = page.locator(".group-options-dropdown");
+  await expect(dropdown).toBeVisible();
+
+  await uploadNamedItem(page, "default", "during-menu.txt", "arrived during menu");
+  const refresh = page.waitForResponse(response => (
+    response.request().method() === "GET"
+      && response.url().endsWith("/api/zones?schema=items")
+  ));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await refresh;
+
+  await expect(dropdown).toBeVisible();
+  await expect(defaultZone.locator(".thumb-wrap")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(defaultZone.locator(".thumb-wrap")).toHaveCount(2);
+  expect(await secondaryElement.evaluate(element => element.isConnected)).toBe(true);
+});
+
+test("préserve le choix de destination pendant le rafraîchissement", async ({ page }) => {
+  await uploadNamedItem(page, "default", "first.txt", "first");
+  await uploadNamedItem(page, "default", "second.txt", "second");
+  await openApp(page);
+  const source = page.locator('.zone[data-zone="default"]');
+  const secondary = page.locator('.zone[data-zone="secondary"]');
+  await source.locator(".thumb-wrap").nth(0).click();
+  await source.locator(".thumb-wrap").nth(1).click({ modifiers: ["Control"] });
+  await expect(source.locator(".bulk-summary")).toHaveText("2 files selected");
+
+  const destination = source.locator(".transfer-target");
+  await destination.focus();
+  await destination.selectOption("secondary");
+  const destinationElement = await destination.elementHandle();
+  await uploadNamedItem(page, "default", "third.txt", "third");
+
+  const refresh = page.waitForResponse(response => (
+    response.request().method() === "GET"
+      && response.url().endsWith("/api/zones?schema=items")
+  ));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await refresh;
+
+  expect(await destinationElement.evaluate(element => element.isConnected)).toBe(true);
+  await expect(destination).toHaveValue("secondary");
+
+  const transfer = page.waitForResponse(response => (
+    response.url().endsWith("/api/transfers?schema=items") && response.status() === 200
+  ));
+  await source.getByRole("button", { name: "Copy 2 selected files" }).click();
+  await transfer;
+  await expect(secondary.locator(".thumb-wrap")).toHaveCount(2);
+  await expect(source.locator(".thumb-wrap")).toHaveCount(3);
 });
 
 test("configure la confirmation des remplacements et de la retention par zone ou par groupe", async ({ page }) => {

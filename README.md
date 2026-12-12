@@ -133,15 +133,16 @@ Start with [project zones](docs/recipes/project-zones.md), or follow
 
 ## Quick Start
 
-The documented runtime is **2.1.32**, officially supported on **Linux** with
+The documented runtime is **2.1.33**, officially supported on **Linux** with
 **Python 3.11+** and a supported local filesystem. It has no third-party Python
 runtime dependency.
 
-Changes labelled **Unreleased** describe the working tree after the `2.1.32`
-release. Generic item routes and conditional downloads, streamed downloads,
-archive budgets, discovery optimizations, and dates alongside the time for
-items older than 24 elapsed hours in the selected-item panel were shipped in
-`2.1.22`; see the [changelog](CHANGELOG.md#2122---2026-09-11).
+The `2.1.33` interface leaves open menus and form controls alone during polling,
+then applies pending data updates when the interaction ends. Generic item routes
+and conditional downloads, streamed downloads, archive budgets, discovery
+optimizations, and dates alongside the time for items older than 24 elapsed
+hours in the selected-item panel were shipped in `2.1.22`; see the
+[changelog](CHANGELOG.md#2122---2026-09-11).
 
 For an instance already installed, go straight to
 [Using Pasteberth](docs/using-pasteberth.md). To explore without starting a
@@ -151,7 +152,7 @@ memory adapter, not production authentication or storage.
 For a first local runtime trial:
 
 ```sh
-git clone --branch v2.1.32 --depth 1 https://github.com/Fade78/pasteberth.git
+git clone --branch v2.1.33 --depth 1 https://github.com/Fade78/pasteberth.git
 cd pasteberth
 ./PasteBerth/pasteberth
 ```
@@ -177,7 +178,7 @@ directory is independent of the documentation and development tooling.
 - **Retention, not archiving:** history covers currently managed files; a stable filename is not versioning or permanent retention.
 - **Clipboard limits:** supported content can be copied; normal HTML copying is sanitized, but explicit raw-HTML copying and downloads preserve original content.
 
-| Area | 2.1.32 support |
+| Area | 2.1.33 support |
 |---|---|
 | Server | Linux, Python 3.11 or newer |
 | Storage | Local filesystem with required backend capabilities |

@@ -4,6 +4,13 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.33] - 2026-12-12
+
+### Interface Refresh
+
+- update only zones whose data changed, and defer updates while menus or form
+  controls are in use so polling does not interrupt the current interaction.
+
 ## [2.1.32] - 2026-11-29
 
 ### Upload Limits
