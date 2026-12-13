@@ -4,6 +4,8 @@
     pasteberth serve   [--config PATH] [--log-level LEVEL]
     pasteberth drop [--config PATH] [--server URL] [--zone ID] [--replace] [ZONE_DIRECTORY] FILE...
     pasteberth register [--config PATH] FILE
+    pasteberth mark|unmark [--config PATH] FILE...
+    pasteberth mark|unmark [--config PATH] [--server URL] --zone ID NAME...
     pasteberth mcp  [--config PATH] [--server URL] [--insecure]
     pasteberth copy [--config PATH] [--replace] SOURCE_DIRECTORY TARGET_DIRECTORY FILE...
     pasteberth move [--config PATH] [--replace] SOURCE_DIRECTORY TARGET_DIRECTORY FILE...
@@ -68,7 +70,7 @@ from .images import InvalidImageError, mime_syntax_allowed
 from .platformfs import UnsafeLinkError, UnsupportedFilesystemError, platform_fs
 from .mcp import McpToolError, run_stdio
 from .service import PasteService, ServiceError
-from .storage import DestinationError, LocalDestination
+from .storage import DestinationError, LocalDestination, StorageConflictError
 
 
 def _setup_logging(level: str) -> None:
@@ -337,6 +339,8 @@ def _cmd_delete(args: argparse.Namespace) -> int:
 
 
 def _cmd_mark(args: argparse.Namespace) -> int:
+    if args.zone_id is None:
+        return _cmd_local_mark(args)
     if args.password_stdin and (args.token_stdin or os.environ.get("PASTEBERTH_TOKEN", "").strip()):
         print("pasteberth: password and bearer token are mutually exclusive", file=sys.stderr)
         return 2
@@ -628,6 +632,101 @@ def _cmd_register_path(args: argparse.Namespace, raw_path: str) -> int:
 
 def _cmd_register(args: argparse.Namespace) -> int:
     return _cmd_register_path(args, args.file)
+
+
+def _local_mark_sidecar_policy(path: Path):
+    """Choose the same private/shared creation policy as an existing sidecar.
+
+    The atomic metadata writer creates a new file. Refuse cases where the
+    portable writer cannot preserve the existing sidecar's ownership or mode.
+    """
+    if os.name != "posix" or not hasattr(os, "geteuid"):
+        raise DestinationError("local mark cannot preserve sidecar permissions on this platform")
+    sidecar = path.with_name(path.name + ".json")
+    info = sidecar.lstat()
+    if not stat.S_ISREG(info.st_mode):
+        raise DestinationError("sidecar must be a regular file, not a link")
+    if info.st_uid != os.geteuid():
+        raise DestinationError(
+            "local mark cannot preserve the sidecar owner; use authenticated server mode"
+        )
+    mode = stat.S_IMODE(info.st_mode)
+    if mode not in {0o600, 0o660}:
+        raise DestinationError(
+            f"local mark cannot preserve sidecar mode {mode:#o}; use authenticated server mode"
+        )
+    if os.geteuid() != 0 and info.st_gid not in {os.getgid(), os.getegid(), *os.getgroups()}:
+        raise DestinationError(
+            "local mark cannot preserve the sidecar group; use authenticated server mode"
+        )
+    group = str(info.st_gid)
+    if not hasattr(os, "listxattr"):
+        raise DestinationError("local mark cannot inspect extended attributes on this platform")
+
+    def attributes_for(candidate: Path) -> list[str]:
+        try:
+            return os.listxattr(candidate, follow_symlinks=False)
+        except OSError as exc:
+            if exc.errno in {errno.ENOTSUP, errno.EOPNOTSUPP}:
+                return []
+            raise DestinationError(f"cannot inspect sidecar attributes: {exc}") from exc
+        except (NotImplementedError, TypeError) as exc:
+            raise DestinationError("cannot safely inspect extended attributes") from exc
+
+    if attributes_for(sidecar) or "system.posix_acl_default" in attributes_for(path.parent):
+        raise DestinationError(
+            "local mark cannot preserve sidecar attributes or inherited ACLs; "
+            "use authenticated server mode"
+        )
+    return sidecar, info, group
+
+
+def _cmd_local_mark(args: argparse.Namespace) -> int:
+    if args.server_url is not None or args.password_stdin or args.token_stdin or args.insecure:
+        print("pasteberth: server and authentication options require --zone", file=sys.stderr)
+        return 2
+    config_path = find_config_path(_config_arg(args))
+    try:
+        cfg = build_default_config() if config_path is None else load_config(config_path)
+    except ConfigError as exc:
+        print(f"pasteberth: configuration error\n  {exc}", file=sys.stderr)
+        return 2
+
+    failures = 0
+    for raw_path in args.files:
+        try:
+            try:
+                path = _command_path(raw_path)
+            except RuntimeError as exc:
+                raise ValueError(f"cannot resolve path: {exc}") from exc
+            sidecar, before, group = _local_mark_sidecar_policy(path)
+            destination = LocalDestination(
+                path.parent,
+                create_directory=False,
+                limits=cfg.limits,
+                max_image_pixels=cfg.max_image_pixels,
+                file_group=group if stat.S_IMODE(before.st_mode) == 0o660 else None,
+            )
+            with destination.operation_lock(exclusive=True):
+                current = sidecar.lstat()
+                if (
+                    current.st_dev != before.st_dev
+                    or current.st_ino != before.st_ino
+                    or current.st_uid != before.st_uid
+                    or current.st_gid != before.st_gid
+                    or stat.S_IMODE(current.st_mode) != stat.S_IMODE(before.st_mode)
+                    or current.st_ctime_ns != before.st_ctime_ns
+                ):
+                    raise StorageConflictError("sidecar changed during local mark")
+                # Private sidecars need mode 0600, but their existing group must
+                # still be retained on the temporary replacement.
+                destination.file_group = group
+                destination.update_mark(path.name, args.marked)
+            print(path)
+        except (DestinationError, OSError, UnsupportedFilesystemError, ValueError) as exc:
+            failures += 1
+            print(f"pasteberth: cannot update mark for {raw_path!r}: {exc}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 def _cmd_drop(args: argparse.Namespace) -> int:
@@ -1861,9 +1960,34 @@ def build_parser() -> argparse.ArgumentParser:
     p_register.set_defaults(func=_cmd_register)
 
     for name, marked in (("mark", True), ("unmark", False)):
-        command = sub.add_parser(name, help=f"{name} managed items through the server")
-        command.add_argument("--zone", dest="zone_id", required=True, help="zone ID")
-        command.add_argument("files", nargs="+", help="managed filenames, without paths")
+        command = sub.add_parser(
+            name,
+            help=f"{name} managed items locally or through the server",
+            description=(
+                "Local mode (without --zone): FILE is a path to an existing managed\n"
+                "file and its sidecar. Relative and absolute paths are accepted;\n"
+                "symlinks are resolved to the target. No daemon is contacted.\n\n"
+                "Server mode (with --zone ID): FILE is a managed filename in the\n"
+                "server zone, not a local path. Server authentication and zone W\n"
+                "permission apply; an authentication failure never falls back to\n"
+                "local filesystem access.\n\n"
+                "Examples:\n"
+                f"  pasteberth {name} ./report.pdf\n"
+                f"  pasteberth {name} /srv/workspaces/alpha/report.pdf\n"
+                f"  pasteberth {name} --zone project-alpha report.pdf"
+            ),
+            epilog=(
+                "Local mode requires a POSIX platform able to inspect extended\n"
+                "attributes and a sidecar owned by the caller with mode 0600 or\n"
+                "0660 and a preservable group. Sidecar extended attributes or a\n"
+                "parent default POSIX ACL are refused; use authenticated server\n"
+                "mode instead. Each file is processed independently.\n"
+                "Server and credential options require --zone."
+            ),
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+        )
+        command.add_argument("--zone", dest="zone_id", help="server zone ID")
+        command.add_argument("files", nargs="+", help="local paths, or managed filenames with --zone")
         command.add_argument("--server", dest="server_url", help="Pasteberth server URL")
         command.add_argument("--password-stdin", action="store_true", help="read password from stdin")
         command.add_argument("--token-stdin", action="store_true", help="read bearer token from stdin")

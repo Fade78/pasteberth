@@ -712,7 +712,7 @@ code, kbd {
 /* ------------------------------------------------------------ buttons */
 
 .copy-btn, .copy-image-btn, .download-btn, .clear-btn, .zoom-btn, .delete-btn,
-.comment-btn, .comment-save-btn, .transfer-btn {
+.comment-btn, .comment-save-btn, .transfer-btn, .mark-btn {
   align-self: flex-start;
   background: rgba(127, 127, 127, 0.22);
   color: var(--fg, var(--text));
@@ -740,7 +740,7 @@ code, kbd {
 .raw-html-btn:active { transform: translateY(1px); }
 
 .copy-btn:hover, .copy-image-btn:hover, .download-btn:hover, .clear-btn:hover, .zoom-btn:hover,
-.delete-btn:hover, .comment-btn:hover, .comment-save-btn:hover {
+.delete-btn:hover, .comment-btn:hover, .comment-save-btn:hover, .mark-btn:hover {
   background: rgba(127, 127, 127, 0.34);
 }
 .copy-btn.copy-success {
@@ -770,10 +770,11 @@ code, kbd {
   .copy-btn.copy-attention { animation: none; }
 }
 .copy-btn:active, .copy-image-btn:active, .download-btn:active, .clear-btn:active, .zoom-btn:active,
-.delete-btn:active, .comment-btn:active, .comment-save-btn:active {
+.delete-btn:active, .comment-btn:active, .comment-save-btn:active, .mark-btn:active {
   transform: translateY(1px);
 }
 
+.mark-btn:disabled { cursor: not-allowed; opacity: 0.45; }
 .clear-btn { color: #ffd7d3; }
 .delete-btn { color: #ffb4ab; }
 
@@ -837,6 +838,7 @@ code, kbd {
 .delete-btn:focus-visible,
 .comment-btn:focus-visible,
 .comment-save-btn:focus-visible,
+.mark-btn:focus-visible,
 .replace-btn:focus-visible,
 .transfer-btn:focus-visible,
 .small-btn:focus-visible,

@@ -4,6 +4,16 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.36] - 2026-12-13
+
+### Marks and Selection
+
+- prevent refreshes captured during a mark batch from restoring stale marks;
+- keep the active item within the remaining selection after deselection;
+- style mark controls consistently and identify unconfirmed mark updates;
+- support local `mark` and `unmark` paths without contacting the daemon, while
+  retaining authenticated server mode for `--zone`.
+
 ## [2.1.35] - 2026-12-13
 
 ### Marks and Content Index

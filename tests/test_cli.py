@@ -112,6 +112,30 @@ class TestVersion(unittest.TestCase):
         self.assertIn("warning", proc.stdout)
         self.assertIn("group/other read permission", proc.stdout)
 
+    def test_aide_mark_explique_les_modes_et_leurs_limites(self):
+        for command in ("mark", "unmark"):
+            with self.subTest(command=command):
+                proc = run_cli([command, "--help"])
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                for text in (
+                    "Local mode (without --zone)",
+                    "Relative and absolute paths",
+                    "symlinks are resolved",
+                    "No daemon is contacted",
+                    "Server mode (with --zone ID)",
+                    "server zone, not a local path",
+                    "permission apply",
+                    "authentication failure never falls back",
+                    f"pasteberth {command} ./report.pdf",
+                    f"pasteberth {command} --zone project-alpha report.pdf",
+                    "mode 0600 or",
+                    "parent default POSIX ACL",
+                    "Each file is processed independently",
+                    "Server and credential options require --zone",
+                ):
+                    with self.subTest(text=text):
+                        self.assertIn(text, proc.stdout)
+
     def test_anciens_noms_de_sous_commande_sont_rejetes(self):
         for command in ("filesystem-drop", "filesystem-rename", "filesystem-delete"):
             with self.subTest(command=command):
@@ -1735,6 +1759,161 @@ class TestFilesystemDropWithWritableZone(unittest.TestCase):
         self.assertTrue((self.tmp / "default-images" / (source.name + ".json")).is_file())
         self.assertEqual(list((self.tmp / "default-images").glob(".pbdrop-*.tmp")), [])
 
+    @unittest.skipUnless(os.name == "posix", "local mark requires POSIX metadata checks")
+    def test_local_mark_accepts_absolute_relative_and_symlink_paths_without_server_auth(self):
+        zone = self.tmp / "default-images"
+        item = self.server.service.upload(
+            "default", b"local mark", "text/plain", "essai 3.txt", preserve_filename=True,
+        )
+        target = zone / item["filename"]
+        sidecar = zone / (item["filename"] + ".json")
+        original_data = target.read_bytes()
+        original_info = sidecar.stat()
+        original_mode = stat.S_IMODE(original_info.st_mode)
+        directory_link = self.tmp / "zone-link"
+        directory_link.symlink_to(zone, target_is_directory=True)
+        file_link = self.tmp / "file-link"
+        file_link.symlink_to(Path("default-images") / target.name)
+        chained_link = self.tmp / "chained-link"
+        chained_link.symlink_to("file-link")
+        # If the CLI accidentally uses HTTP, it reaches only this disposable,
+        # authentication-protected server, never the host's default service.
+        config_dir = self.tmp / "client-config"
+        config_dir.mkdir()
+        client_config = write_config(
+            config_dir, port=self.server.port, auth_enabled=True, password="drop-password",
+        )
+        for command, path, expected in (
+            ("mark", str(target), True),
+            ("unmark", "default-images/essai 3.txt", False),
+            ("mark", "zone-link/essai 3.txt", True),
+            ("unmark", "chained-link", False),
+        ):
+            with self.subTest(command=command, path=path):
+                result = run_cli(
+                    [command, "--config", str(client_config), path],
+                    cwd=str(self.tmp),
+                    input_text="",
+                    env={"PASTEBERTH_TOKEN": "unused-local-token", "PASTEBERTH_PASSWORD": None},
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), str(target.resolve()))
+                self.assertEqual(self.server.service.history("default")[0]["marked"], expected)
+                self.assertEqual(target.read_bytes(), original_data)
+                updated_info = sidecar.stat()
+                self.assertEqual(stat.S_IMODE(updated_info.st_mode), original_mode)
+                self.assertEqual((updated_info.st_uid, updated_info.st_gid),
+                                 (original_info.st_uid, original_info.st_gid))
+
+    @unittest.skipUnless(os.name == "posix", "local mark requires POSIX metadata checks")
+    def test_local_mark_rejects_foreign_sidecars_and_unsafe_permission_changes(self):
+        zone = self.tmp / "default-images"
+        self.server.service.upload(
+            "default", b"local mark", "text/plain", "safe.txt", preserve_filename=True,
+        )
+        target = zone / "safe.txt"
+        sidecar = zone / "safe.txt.json"
+        original = sidecar.read_bytes()
+        sidecar.chmod(0o644)
+        result = run_cli(["mark", "--config", str(self.cfg), str(target)])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot preserve sidecar mode", result.stderr)
+        self.assertEqual(sidecar.read_bytes(), original)
+        self.assertEqual(stat.S_IMODE(sidecar.stat().st_mode), 0o644)
+
+        foreign = zone / "foreign.txt"
+        foreign.write_text("foreign", encoding="utf-8")
+        result = run_cli(["mark", "--config", str(self.cfg), str(foreign)])
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse((zone / "foreign.txt.json").exists())
+
+        linked_target = zone / "linked.txt"
+        linked_target.write_text("linked", encoding="utf-8")
+        linked_sidecar = zone / "linked.txt.json"
+        linked_sidecar.symlink_to(sidecar)
+        result = run_cli(["mark", "--config", str(self.cfg), str(linked_target)])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("sidecar must be a regular file", result.stderr)
+        self.assertEqual(sidecar.read_bytes(), original)
+
+        sidecar.chmod(0o600)
+        sidecar.write_text("invalid json", encoding="utf-8")
+        result = run_cli(["mark", "--config", str(self.cfg), str(target)])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(sidecar.read_text(encoding="utf-8"), "invalid json")
+
+        first_link = self.tmp / "cycle-a"
+        second_link = self.tmp / "cycle-b"
+        first_link.symlink_to(second_link.name)
+        second_link.symlink_to(first_link.name)
+        result = run_cli(["mark", "--config", str(self.cfg), str(first_link)])
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+
+    @unittest.skipUnless(os.name == "posix", "local mark requires POSIX metadata checks")
+    def test_local_mark_keeps_group_sidecar_mode_and_group(self):
+        zone = self.tmp / "default-images"
+        self.server.service.upload(
+            "default", b"group mark", "text/plain", "group.txt", preserve_filename=True,
+        )
+        target = zone / "group.txt"
+        sidecar = zone / "group.txt.json"
+        sidecar.chmod(0o660)
+        before = sidecar.stat()
+        if before.st_gid not in {os.getgid(), *os.getgroups()}:
+            self.skipTest("caller is not a member of the sidecar group")
+        result = run_cli(["mark", "--config", str(self.cfg), str(target)])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        after = sidecar.stat()
+        self.assertEqual((after.st_uid, after.st_gid), (before.st_uid, before.st_gid))
+        self.assertEqual(stat.S_IMODE(after.st_mode), 0o660)
+        self.assertTrue(self.server.service.history("default")[0]["marked"])
+
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setxattr"), "requires POSIX xattrs")
+    def test_local_mark_refuses_sidecar_with_extended_attributes(self):
+        zone = self.tmp / "default-images"
+        self.server.service.upload(
+            "default", b"attributes", "text/plain", "attr.txt", preserve_filename=True,
+        )
+        target = zone / "attr.txt"
+        sidecar = zone / "attr.txt.json"
+        try:
+            os.setxattr(sidecar, "user.pasteberth-test", b"keep")
+        except OSError as exc:
+            self.skipTest(f"extended attributes unavailable: {exc}")
+        original = sidecar.read_bytes()
+        result = run_cli(["mark", "--config", str(self.cfg), str(target)])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("cannot preserve sidecar attributes", result.stderr)
+        self.assertEqual(sidecar.read_bytes(), original)
+        self.assertEqual(os.getxattr(sidecar, "user.pasteberth-test"), b"keep")
+
+    @unittest.skipUnless(os.name == "posix", "local mark requires POSIX metadata checks")
+    def test_local_mark_rejects_server_options_without_zone(self):
+        for options in (
+            ["--server", "https://example.invalid"],
+            ["--insecure"],
+            ["--password-stdin"],
+            ["--token-stdin"],
+        ):
+            with self.subTest(options=options):
+                result = run_cli(["mark", *options, "relative.txt"], input_text="unused\n")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("require --zone", result.stderr)
+
+    def test_server_mark_requires_auth_even_for_local_zone(self):
+        self.server.service.upload(
+            "default", b"remote mark", "text/plain", "server.txt", preserve_filename=True,
+        )
+        result = run_cli(
+            ["mark", "--config", str(self.cfg), "--server", f"http://127.0.0.1:{self.server.port}",
+             "--zone", "default", "--password-stdin", "server.txt"],
+            input_text="\n",
+            env={"PASTEBERTH_TOKEN": None, "PASTEBERTH_PASSWORD": None},
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.server.service.history("default")[0]["marked"])
+
 
 class TestServerBackedDropAuth(unittest.TestCase):
     def setUp(self):
@@ -1771,6 +1950,47 @@ class TestServerBackedDropAuth(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("@", proc.stdout)
         self.assertTrue((self.tmp / "default-images" / source.name).exists())
+
+    def test_server_mark_uses_scoped_write_token_without_local_fallback(self):
+        self.server.service.upload(
+            "default", b"remote mark", "text/plain", "server.txt", preserve_filename=True,
+        )
+        _record, token = self.server.tokens.create(
+            "mark-cli",
+            [TokenGrant(SCOPE_ZONE, "default", PERMISSION_WRITE)],
+            duration_seconds=3600,
+        )
+        result = run_cli(
+            ["mark", "--config", str(self.cfg), "--server", f"http://127.0.0.1:{self.server.port}",
+             "--zone", "default", "server.txt"],
+            env={"PASTEBERTH_TOKEN": token},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "server.txt")
+        self.assertTrue(self.server.service.history("default")[0]["marked"])
+
+        rejected = run_cli(
+            ["unmark", "--config", str(self.cfg), "--server", f"http://127.0.0.1:{self.server.port}",
+             "--zone", "default", "--token-stdin", "server.txt"],
+            input_text="\n",
+            env={"PASTEBERTH_TOKEN": None},
+        )
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("empty bearer token", rejected.stderr)
+        self.assertTrue(self.server.service.history("default")[0]["marked"])
+
+        _other_record, other_token = self.server.tokens.create(
+            "other-zone",
+            [TokenGrant(SCOPE_ZONE, "secondary", PERMISSION_WRITE)],
+            duration_seconds=3600,
+        )
+        denied = run_cli(
+            ["unmark", "--config", str(self.cfg), "--server", f"http://127.0.0.1:{self.server.port}",
+             "--zone", "default", "server.txt"],
+            env={"PASTEBERTH_TOKEN": other_token},
+        )
+        self.assertNotEqual(denied.returncode, 0)
+        self.assertTrue(self.server.service.history("default")[0]["marked"])
 
     def test_drop_bearer_utilise_upload_http_et_exige_un_id_de_zone(self):
         _record, token = self.server.tokens.create(

@@ -97,17 +97,26 @@ marking and see [storage compatibility](reference/storage.md#filesystem-layout-a
 before a downgrade.
 
 `Marked items` lists marked items in accessible zones, including other groups;
-select the items to unmark and choose `Unmark selected`. Busy zones may show
-the last known contents and a failed update is reported. The command-line
-equivalents address managed filenames, not source paths:
+all entries are initially selected. Choose `Unmark selected` to unmark them,
+or clear individual checkboxes first. There is no dedicated keyboard shortcut:
+focus `Marked items` with Tab and open it with Enter or Space. Busy zones may
+show the last known contents, and an update that cannot be confirmed identifies
+the affected items. **Since `2.1.36`:** the command-line equivalents have two forms:
+local paths, or managed filenames in a server zone:
 
 ```sh
+pasteberth mark ./report.pdf
+pasteberth unmark /srv/pasteberth/project-alpha/report.pdf
 pasteberth mark --zone project-alpha "report.pdf"
 pasteberth unmark --zone project-alpha "report.pdf"
 ```
 
-These commands contact the daemon and use the same server and authentication
-options as `drop`. Set operations are idempotent. Copy, move, rename, and
+The local form resolves relative paths and symlinks, needs an existing coherent
+managed pair, and does not contact the daemon. The `--zone` form contacts the
+daemon and uses its authentication and permissions. Local mode refuses sidecars
+whose permissions or attributes it cannot preserve; see the
+[CLI reference](reference/cli.md#mark-and-unmark). Set operations are idempotent.
+Copy, move, rename, and
 replacement retain marks; when a marked target is replaced by another item,
 its mark is retained as well.
 

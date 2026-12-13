@@ -24,8 +24,8 @@ Global options are accepted before the subcommand. Subcommands also accept the
 documented `--config` option after their name.
 
 Syntax blocks use brackets for optional arguments; do not type the brackets.
-`serve` starts the HTTP daemon; `drop` and `mcp` contact it. `register`,
-`copy`, `move`, `rename`, and `delete` operate on the local
+`serve` starts the HTTP daemon; `drop` and `mcp` contact it. `mark` and `unmark`
+can operate locally or contact the daemon. `register`, `copy`, `move`, `rename`, and `delete` operate on the local
 filesystem; `copy`, `move`, `rename`, and `delete` load their zone registry from
 the CLI-selected configuration. They do not use the daemon's Web password.
 See [configuration discovery](configuration.md#configuration-discovery).
@@ -206,6 +206,41 @@ this is a warning because the CLI cannot know the daemon's actual credentials an
 does not change an existing file's permissions. Grant read access to the daemon
 account or group explicitly. See [shared-zone checks](../troubleshooting.md#a-file-is-not-visible-in-the-history)
 and the [register-file recipe](../recipes/register-file.md).
+
+### Mark and unmark
+
+**Since `2.1.36`:**
+
+```text
+pasteberth mark|unmark [--config PATH] FILE...
+pasteberth mark|unmark [--config PATH] [--server URL] [--insecure] \
+  [--password-stdin | --token-stdin] --zone ID FILENAME...
+```
+
+Without `--zone`, each argument is a local path to an existing coherent
+managed pair. Relative and absolute paths are accepted; symlinks are resolved
+to the target file, whose adjacent sidecar is updated. This mode does not
+contact the daemon or use its Web credentials, and prints each resolved path.
+The directory need not be a configured zone. Local filesystem permissions,
+Pasteberth's operation lock, and the CLI-selected configuration's metadata limits
+apply. Use `--` before a path beginning with `-`. `--server`, `--insecure`,
+`--password-stdin`, and `--token-stdin` require
+`--zone`; ambient server credentials do not authorize a local file operation.
+
+The local POSIX path refuses a sidecar not owned by the caller, a mode other
+than `0600` or `0660`, extended attributes, or a parent directory with a
+default POSIX ACL. It also refuses the operation when the caller cannot preserve
+the sidecar's group. This avoids silently changing existing ownership,
+permissions, or attributes when atomically replacing the sidecar. Platforms
+where these checks are unavailable cannot use this local form. Use the
+authenticated server form for those cases.
+
+With `--zone`, each argument is a managed filename, not a local path. The
+operation uses the daemon's API, requires its authentication and zone `W`
+permission, and prints successful filenames. It does not fall back to local
+filesystem access if authentication fails, even when the server is local.
+`--server` selects the daemon and the same credential options as `drop` apply.
+Each item is independent; failures go to stderr and produce a nonzero exit.
 
 ### Filesystem copy and move
 

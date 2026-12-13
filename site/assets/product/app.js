@@ -64,6 +64,7 @@
   let refreshGeneration = 0;
   let activeRefreshController = null;
   let bootInFlight = false;
+  let markOperationsInFlight = 0;
   let pendingRefreshSnapshot = null;
   let pendingRefreshApplyTimer = null;
   let previewGeneration = 0;
@@ -1454,28 +1455,39 @@
   }
 
   async function setMarks(entries, marked) {
-    let failed = 0;
+    const failed = [];
+    markOperationsInFlight += 1;
     refreshGeneration += 1;
     if (activeRefreshController) activeRefreshController.abort();
-    for (const { zoneId, itemId } of entries) {
-      try {
-        const updated = await api(
-          `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
-          { method: "PATCH", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ marked }) },
-        );
-        const zone = state.zones.find(candidate => candidate.id === zoneId);
-        const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
-        if (index >= 0) zone.items[index] = updated;
-      } catch (_) {
-        failed += 1;
+    try {
+      for (const { zoneId, itemId } of entries) {
+        try {
+          const updated = await apiWithZoneRetry(
+            `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
+            { method: "PATCH", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ marked }) },
+          );
+          const zone = state.zones.find(candidate => candidate.id === zoneId);
+          const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
+          if (index >= 0) zone.items[index] = updated;
+        } catch (error) {
+          failed.push({ zoneId, itemId, message: error.message });
+        }
       }
+    } finally {
+      refreshGeneration += 1;
+      if (activeRefreshController) activeRefreshController.abort();
+      markOperationsInFlight -= 1;
+      if (markOperationsInFlight === 0) {
+        // A poll captured during a batch can contain only some of its writes.
+        pendingRefreshSnapshot = null;
+        scheduleBusyRefresh();
+      }
+      for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
     }
-    refreshGeneration += 1;
-    if (activeRefreshController) activeRefreshController.abort();
-    for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
-    toast(failed ? `${failed} mark update${failed === 1 ? "" : "s"} failed` : "Marks updated",
-      failed ? "error" : "info");
+    const failureNames = failed.map(entry => `${entry.zoneId}: ${entry.itemId}`).join(", ");
+    toast(failed.length ? `Mark update not confirmed: ${failureNames}` : "Marks updated",
+      failed.length ? "error" : "info");
     return failed;
   }
 
@@ -1545,7 +1557,11 @@
     markedUnmark.disabled = true;
     const failures = await setMarks(entries, false);
     populateMarkedList();
-    if (failures) markedStatus.textContent = `${failures} mark updates failed; review and retry.`;
+    if (failures.length) {
+      markedStatus.textContent = `Unmark not confirmed: ${failures.map(
+        entry => `${entry.zoneId}: ${entry.itemId} (${entry.message})`,
+      ).join(", ")}`;
+    }
   });
 
   function selectHistoryItem(zone, itemId, event) {
@@ -1580,7 +1596,11 @@
       state.selectionAnchorByZone[zone.id] = itemId;
     }
     state.selectedItemsByZone[zone.id] = next;
-    state.selectedByZone[zone.id] = itemId;
+    state.selectedByZone[zone.id] = next.has(itemId) || !next.size
+      ? itemId
+      : next.has(state.selectedByZone[zone.id])
+        ? state.selectedByZone[zone.id]
+        : ids.find(id => next.has(id));
     clearNewItems(zone.id, next);
     rerenderZone(zone.id);
   }
@@ -2928,7 +2948,7 @@
   }
 
   function isUiInteractionActive() {
-    if (groupOptionsClose) return true;
+    if (groupOptionsClose || markOperationsInFlight) return true;
     const active = document.activeElement;
     if (!active) return false;
     if (active.matches("input:not([type='hidden']):not([type='file']), select, textarea, [contenteditable='true']")) {
@@ -3005,7 +3025,6 @@
     const nextZoneStructure = nextZones.map(zone => ({ id: zone.id, label: zone.label }));
     const zoneStructureChanged = !sameSnapshotValue(previousZoneStructure, nextZoneStructure);
 
-    updateNewItemState(nextZones);
     state.authEnabled = overview.auth_enabled !== false;
     state.showFullPath = overview.show_full_path !== false;
     state.maxUploadBytes = validByteLimit(overview.max_upload_bytes);
@@ -3019,6 +3038,8 @@
     } else if (!state.accessAdminLoaded || isDialogOpen(accessDialog)) {
       await loadTokenAdmin();
     }
+    if (generation !== refreshGeneration) return;
+    updateNewItemState(nextZones);
     state.zones = nextZones;
     state.groups = groups;
     for (const zoneId of Object.keys(state.selectedByZone)) {

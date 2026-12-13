@@ -1,10 +1,11 @@
 # Pasteberth Documentation
 
 Stage and retrieve files across browsers, filesystems, tools, and working
-contexts. Choose a path below for the documented **2.1.35** runtime. Start with
+contexts. Choose a path below for the documented **2.1.36** runtime. Start with
 the task you need, then follow its links for exact options and guarantees.
 Version 2.1.35 adds shared marks and a fixed-height content index; see
 [Mark Items](docs/using-pasteberth.md#mark-items) for use and compatibility.
+Version 2.1.36 also supports local-path mark and unmark operations.
 The generic item API and version-aware external-consumer recipe are available
 since 2.1.22.
 

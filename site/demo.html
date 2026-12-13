@@ -720,7 +720,7 @@ code, kbd {
 /* ------------------------------------------------------------ buttons */
 
 .copy-btn, .copy-image-btn, .download-btn, .clear-btn, .zoom-btn, .delete-btn,
-.comment-btn, .comment-save-btn, .transfer-btn {
+.comment-btn, .comment-save-btn, .transfer-btn, .mark-btn {
   align-self: flex-start;
   background: rgba(127, 127, 127, 0.22);
   color: var(--fg, var(--text));
@@ -748,7 +748,7 @@ code, kbd {
 .raw-html-btn:active { transform: translateY(1px); }
 
 .copy-btn:hover, .copy-image-btn:hover, .download-btn:hover, .clear-btn:hover, .zoom-btn:hover,
-.delete-btn:hover, .comment-btn:hover, .comment-save-btn:hover {
+.delete-btn:hover, .comment-btn:hover, .comment-save-btn:hover, .mark-btn:hover {
   background: rgba(127, 127, 127, 0.34);
 }
 .copy-btn.copy-success {
@@ -778,10 +778,11 @@ code, kbd {
   .copy-btn.copy-attention { animation: none; }
 }
 .copy-btn:active, .copy-image-btn:active, .download-btn:active, .clear-btn:active, .zoom-btn:active,
-.delete-btn:active, .comment-btn:active, .comment-save-btn:active {
+.delete-btn:active, .comment-btn:active, .comment-save-btn:active, .mark-btn:active {
   transform: translateY(1px);
 }
 
+.mark-btn:disabled { cursor: not-allowed; opacity: 0.45; }
 .clear-btn { color: #ffd7d3; }
 .delete-btn { color: #ffb4ab; }
 
@@ -845,6 +846,7 @@ code, kbd {
 .delete-btn:focus-visible,
 .comment-btn:focus-visible,
 .comment-save-btn:focus-visible,
+.mark-btn:focus-visible,
 .replace-btn:focus-visible,
 .transfer-btn:focus-visible,
 .small-btn:focus-visible,
@@ -1413,7 +1415,7 @@ kbd {
 <header class="topbar">
   <h1 class="brand">
     <img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgICAgdmlld0JveD0iMCAwIDUxMiA1MTIiCiAgICAgcm9sZT0iaW1nIgogICAgIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+UGFzdGViZXJ0aDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPgogICAgQSBibHVlIGNsaXBib2FyZCBjb250YWluaW5nIHR3byBjb2xvcmVkIHpvbmVzIHdpdGggYmlkaXJlY3Rpb25hbCBhcnJvd3MsCiAgICByZXByZXNlbnRpbmcgYSBicmlkZ2UgYmV0d2VlbiBicm93c2VyIGFuZCBmaWxlc3lzdGVtIGNsaWVudHMuCiAgPC9kZXNjPgoKICA8ZyBmaWxsPSJub25lIgogICAgIHN0cm9rZT0iIzRkYTNmZiIKICAgICBzdHJva2Utd2lkdGg9IjI2IgogICAgIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICAgICBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0xNTAgMTE4CiAgICAgICAgICAgICBIMTA4CiAgICAgICAgICAgICBDODQgMTE4IDcwIDEzNCA3MCAxNTgKICAgICAgICAgICAgIFY0MDQKICAgICAgICAgICAgIEM3MCA0MjggODYgNDQ0IDExMCA0NDQKICAgICAgICAgICAgIEgzMjYKICAgICAgICAgICAgIEMzNTAgNDQ0IDM2NiA0MjggMzY2IDQwNAogICAgICAgICAgICAgVjM2MCIgLz4KICAgIDxwYXRoIGQ9Ik0zNjYgMjgyIFYyNTQiIC8+CiAgICA8cGF0aCBkPSJNMzY2IDE3NiBWMTU4CiAgICAgICAgICAgICBDMzY2IDEzNCAzNTAgMTE4IDMyNiAxMTgKICAgICAgICAgICAgIEgyODYiIC8+CiAgICA8cGF0aCBkPSJNMTUyIDExOAogICAgICAgICAgICAgVjkyCiAgICAgICAgICAgICBDMTUyIDYyIDE3NCA0MiAyMDQgNDIKICAgICAgICAgICAgIEgyMzIKICAgICAgICAgICAgIEMyNjIgNDIgMjg0IDYyIDI4NCA5MgogICAgICAgICAgICAgVjExOCIgLz4KICAgIDxwYXRoIGQ9Ik0xNTIgMTE4IEgyODQiIC8+CiAgPC9nPgoKICA8cmVjdCB4PSIxMDYiIHk9IjE3NCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjYzMzZDYwIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMjAzIEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y4ZGNlNCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAyMzIgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjhkY2U0IiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNMzE4IDIxNyBINDIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNjMzNkNjAiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNNDEwIDE3OCBMNDU2IDIxNyBMNDEwIDI1NiBaIiBmaWxsPSIjYzMzZDYwIiAvPgoKICA8cmVjdCB4PSIxMDYiIHk9IjI4NiIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjMzZjOThiIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMzE1IEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RkZjhlZCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAzNDQgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZGRmOGVkIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNNDU2IDMyOSBIMzUyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNmM5OGIiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNMzYyIDI5MCBMMzE4IDMyOSBMMzYyIDM2OCBaIiBmaWxsPSIjMzZjOThiIiAvPgo8L3N2Zz4K" alt="" aria-hidden="true">
-    Pasteberth <span class="brand-version">v2.1.35</span>
+    Pasteberth <span class="brand-version">v2.1.36</span>
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
@@ -1444,7 +1446,7 @@ kbd {
   </div>
   <p>Select marked items from accessible zones, then unmark the selection.</p>
   <div id="marked-list"></div>
-  <button id="marked-unmark" type="button">Unmark selected</button>
+  <button id="marked-unmark" class="mark-btn" type="button">Unmark selected</button>
   <p id="marked-status" role="status"></p>
 </dialog>
 
@@ -1748,6 +1750,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   let refreshGeneration = 0;
   let activeRefreshController = null;
   let bootInFlight = false;
+  let markOperationsInFlight = 0;
   let pendingRefreshSnapshot = null;
   let pendingRefreshApplyTimer = null;
   let previewGeneration = 0;
@@ -3138,28 +3141,39 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   }
 
   async function setMarks(entries, marked) {
-    let failed = 0;
+    const failed = [];
+    markOperationsInFlight += 1;
     refreshGeneration += 1;
     if (activeRefreshController) activeRefreshController.abort();
-    for (const { zoneId, itemId } of entries) {
-      try {
-        const updated = await api(
-          `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
-          { method: "PATCH", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ marked }) },
-        );
-        const zone = state.zones.find(candidate => candidate.id === zoneId);
-        const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
-        if (index >= 0) zone.items[index] = updated;
-      } catch (_) {
-        failed += 1;
+    try {
+      for (const { zoneId, itemId } of entries) {
+        try {
+          const updated = await apiWithZoneRetry(
+            `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
+            { method: "PATCH", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ marked }) },
+          );
+          const zone = state.zones.find(candidate => candidate.id === zoneId);
+          const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
+          if (index >= 0) zone.items[index] = updated;
+        } catch (error) {
+          failed.push({ zoneId, itemId, message: error.message });
+        }
       }
+    } finally {
+      refreshGeneration += 1;
+      if (activeRefreshController) activeRefreshController.abort();
+      markOperationsInFlight -= 1;
+      if (markOperationsInFlight === 0) {
+        // A poll captured during a batch can contain only some of its writes.
+        pendingRefreshSnapshot = null;
+        scheduleBusyRefresh();
+      }
+      for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
     }
-    refreshGeneration += 1;
-    if (activeRefreshController) activeRefreshController.abort();
-    for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
-    toast(failed ? `${failed} mark update${failed === 1 ? "" : "s"} failed` : "Marks updated",
-      failed ? "error" : "info");
+    const failureNames = failed.map(entry => `${entry.zoneId}: ${entry.itemId}`).join(", ");
+    toast(failed.length ? `Mark update not confirmed: ${failureNames}` : "Marks updated",
+      failed.length ? "error" : "info");
     return failed;
   }
 
@@ -3229,7 +3243,11 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     markedUnmark.disabled = true;
     const failures = await setMarks(entries, false);
     populateMarkedList();
-    if (failures) markedStatus.textContent = `${failures} mark updates failed; review and retry.`;
+    if (failures.length) {
+      markedStatus.textContent = `Unmark not confirmed: ${failures.map(
+        entry => `${entry.zoneId}: ${entry.itemId} (${entry.message})`,
+      ).join(", ")}`;
+    }
   });
 
   function selectHistoryItem(zone, itemId, event) {
@@ -3264,7 +3282,11 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       state.selectionAnchorByZone[zone.id] = itemId;
     }
     state.selectedItemsByZone[zone.id] = next;
-    state.selectedByZone[zone.id] = itemId;
+    state.selectedByZone[zone.id] = next.has(itemId) || !next.size
+      ? itemId
+      : next.has(state.selectedByZone[zone.id])
+        ? state.selectedByZone[zone.id]
+        : ids.find(id => next.has(id));
     clearNewItems(zone.id, next);
     rerenderZone(zone.id);
   }
@@ -4612,7 +4634,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   }
 
   function isUiInteractionActive() {
-    if (groupOptionsClose) return true;
+    if (groupOptionsClose || markOperationsInFlight) return true;
     const active = document.activeElement;
     if (!active) return false;
     if (active.matches("input:not([type='hidden']):not([type='file']), select, textarea, [contenteditable='true']")) {
@@ -4689,7 +4711,6 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     const nextZoneStructure = nextZones.map(zone => ({ id: zone.id, label: zone.label }));
     const zoneStructureChanged = !sameSnapshotValue(previousZoneStructure, nextZoneStructure);
 
-    updateNewItemState(nextZones);
     state.authEnabled = overview.auth_enabled !== false;
     state.showFullPath = overview.show_full_path !== false;
     state.maxUploadBytes = validByteLimit(overview.max_upload_bytes);
@@ -4703,6 +4724,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     } else if (!state.accessAdminLoaded || isDialogOpen(accessDialog)) {
       await loadTokenAdmin();
     }
+    if (generation !== refreshGeneration) return;
+    updateNewItemState(nextZones);
     state.zones = nextZones;
     state.groups = groups;
     for (const zoneId of Object.keys(state.selectedByZone)) {

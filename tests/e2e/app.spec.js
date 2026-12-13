@@ -2380,7 +2380,8 @@ test("marque, retrouve globalement et démarque des objets", async ({ page }) =>
   await expect(first.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
   await page.locator('.group-tab[data-group="Secondary"]').click();
   await expect(first).toHaveCount(0);
-  await page.getByRole("button", { name: "Marked items" }).click();
+  await page.getByRole("button", { name: "Marked items" }).focus();
+  await page.keyboard.press("Enter");
   const dialog = page.locator("#marked-dialog");
   await expect(dialog.locator('input[type="checkbox"]:checked')).toHaveCount(2);
   await dialog.getByRole("button", { name: "Unmark selected" }).click();
@@ -2433,6 +2434,154 @@ test("marque toute une sélection mixte puis la démarque", async ({ page }) => 
   await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(2);
   await zone.getByRole("button", { name: "Unmark 2 selected files" }).click();
   await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(0);
+});
+
+test("un rafraîchissement pendant un démarquage multiple ne rétablit pas une ancienne marque", async ({ page }) => {
+  for (const name of ["one.txt", "two.txt", "three.txt"]) {
+    await uploadNamedItem(page, "default", name, name);
+    expect((await page.request.patch(`/api/zones/default/items/${name}/mark`, {
+      data: { marked: true },
+    })).status()).toBe(200);
+  }
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  await zone.locator(".thumb-wrap").nth(0).click();
+  await zone.locator(".thumb-wrap").nth(2).click({ modifiers: ["Shift"] });
+  await expect(zone.locator(".bulk-summary")).toHaveText("3 files selected");
+
+  let releaseSecond;
+  let releaseThird;
+  let capturedSecond;
+  let capturedThird;
+  const secondHeld = new Promise(resolve => { capturedSecond = resolve; });
+  const thirdHeld = new Promise(resolve => { capturedThird = resolve; });
+  const secondGate = new Promise(resolve => { releaseSecond = resolve; });
+  const thirdGate = new Promise(resolve => { releaseThird = resolve; });
+  let thirdUrl;
+  let count = 0;
+  await page.route("**/api/zones/default/items/*/mark", async route => {
+    count += 1;
+    if (count === 2) { capturedSecond(); await secondGate; }
+    if (count === 3) { thirdUrl = route.request().url(); capturedThird(); await thirdGate; }
+    await route.continue();
+  });
+
+  let releasePoll;
+  let capturedPoll;
+  const pollHeld = new Promise(resolve => { capturedPoll = resolve; });
+  const pollGate = new Promise(resolve => { releasePoll = resolve; });
+  await page.route("**/api/zones?schema=items", async route => {
+    const response = await route.fetch();
+    capturedPoll();
+    await pollGate;
+    try { await route.fulfill({ response }); } catch (_) { /* aborted on purpose */ }
+  });
+
+  try {
+    await zone.getByRole("button", { name: "Unmark 3 selected files" }).click();
+    await secondHeld;
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await pollHeld;
+    releaseSecond();
+    await thirdHeld;
+    const pollResponse = page.waitForResponse(response => (
+      response.url().endsWith("/api/zones?schema=items")
+      && response.request().method() === "GET"
+    ));
+    releasePoll();
+    await pollResponse;
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(3);
+    const thirdResponse = page.waitForResponse(response => response.url() === thirdUrl
+      && response.request().method() === "PATCH");
+    releaseThird();
+    expect((await thirdResponse).status()).toBe(200);
+    const response = await page.request.get("/api/zones/default/items");
+    const { items } = await response.json();
+    expect(items.every(item => !item.marked)).toBe(true);
+    await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(0);
+  } finally {
+    releaseSecond();
+    releaseThird();
+    releasePoll();
+  }
+});
+
+test("démarque l'objet restant sélectionné après retrait d'une sélection multiple", async ({ page }) => {
+  for (const name of ["one.txt", "two.txt"]) {
+    await uploadNamedItem(page, "default", name, name);
+    expect((await page.request.patch(`/api/zones/default/items/${name}/mark`, {
+      data: { marked: true },
+    })).status()).toBe(200);
+  }
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  await zone.locator('.thumb-wrap[data-item-id="one.txt"]').click();
+  await zone.locator('.thumb-wrap[data-item-id="two.txt"]').click({ modifiers: ["Control"] });
+  await zone.locator('.thumb-wrap[data-item-id="two.txt"]').click({ modifiers: ["Control"] });
+  await expect(zone.locator(".thumb-wrap.bulk-selected")).toHaveCount(1);
+  await expect(zone.locator(".latest .fname")).toHaveText("one.txt");
+  await zone.getByRole("button", { name: "Unmark 1 selected files" }).click();
+  await expect(zone.locator('.thumb-wrap[data-item-id="one.txt"] .mark-indicator')).toHaveCount(0);
+  await expect(zone.locator('.thumb-wrap[data-item-id="two.txt"] .mark-indicator')).toHaveCount(1);
+});
+
+test("signale le nom de l'objet non démarqué après un échec partiel", async ({ page }) => {
+  for (const name of ["one.txt", "two.txt"]) {
+    await uploadNamedItem(page, "default", name, name);
+    expect((await page.request.patch(`/api/zones/default/items/${name}/mark`, {
+      data: { marked: true },
+    })).status()).toBe(200);
+  }
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  await zone.locator(".thumb-wrap").nth(0).click();
+  await zone.locator(".thumb-wrap").nth(1).click({ modifiers: ["Control"] });
+  await page.route("**/api/zones/default/items/one.txt/mark", route => route.fulfill({
+    status: 503,
+    json: { error: { code: "destination_error", message: "unavailable" } },
+  }));
+  await zone.getByRole("button", { name: "Unmark 2 selected files" }).click();
+  await expect(page.locator("#toast")).toContainText("default: one.txt");
+  await expect(zone.locator('.thumb-wrap[data-item-id="one.txt"] .mark-indicator')).toHaveCount(1);
+  await expect(zone.locator('.thumb-wrap[data-item-id="two.txt"] .mark-indicator')).toHaveCount(0);
+  await page.getByRole("button", { name: "Marked items" }).click();
+  const dialog = page.locator("#marked-dialog");
+  await expect(dialog.locator('input[type="checkbox"]:checked')).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Unmark selected" }).click();
+  await expect(dialog.locator("#marked-status")).toContainText("default: one.txt");
+});
+
+test("réessaie une zone temporairement occupée et harmonise le bouton Mark", async ({ page }) => {
+  await uploadNamedItem(page, "default", "retry.txt", "retry");
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  const colors = await zone.evaluate(element => {
+    const properties = ["backgroundColor", "color", "borderRadius", "padding", "fontSize", "fontWeight"];
+    const styles = selector => {
+      const style = getComputedStyle(element.querySelector(selector));
+      return Object.fromEntries(properties.map(property => [property, style[property]]));
+    };
+    return { mark: styles(".mark-btn"), copy: styles(".copy-btn") };
+  });
+  expect(colors.mark).toEqual(colors.copy);
+  let attempts = 0;
+  await page.route("**/api/zones/default/items/retry.txt/mark", route => {
+    attempts += 1;
+    return attempts === 1
+      ? route.fulfill({
+        status: 423,
+        headers: { "Retry-After": "0" },
+        json: { error: { code: "zone_busy", message: "busy" } },
+      })
+      : route.continue();
+  });
+  await zone.getByRole("button", { name: "Mark 1 selected files" }).click();
+  await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+  expect(attempts).toBe(2);
 });
 
 test("supprime une image depuis la carte", async ({ page }) => {  await openApp(page);
