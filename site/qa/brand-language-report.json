@@ -496,12 +496,12 @@
     {
       "name": "Current frontend equals runtime assets/product/app.js",
       "passed": true,
-      "detail": "029c634d1c4aa4c674dcd2b98bc46f9b66f2f0c8a3fffb5bf9e279ade4f9a22f"
+      "detail": "098b022147e30625c4908622a34c913f75d988b24082bdbf1f1678cb09cc129c"
     },
     {
       "name": "Current frontend equals runtime assets/product/style.css",
       "passed": true,
-      "detail": "d0d92e422c04b8a32bb69876b941c3964def220f84c3888811dc73690d8b5500"
+      "detail": "0eb06c0dff5bfe87630ba0ff27630d853c4b0eac65d87a10dab81ccd3d76ea6c"
     },
     {
       "name": "Current frontend equals runtime assets/product/favicon.svg",
@@ -511,7 +511,7 @@
     {
       "name": "Current frontend equals runtime assets/product/index.template.html",
       "passed": true,
-      "detail": "95490f28c598c94098642167a0d0e71f32371b11ed0aee444e41d68affc84556"
+      "detail": "6f07b2d7047ab3a257f6a25afac1798c9ae4126b5ad1630adc1b613663ac13b4"
     },
     {
       "name": "No JavaScript errors",
@@ -531,6 +531,6 @@
     "passed": 72,
     "failed": 0
   },
-  "checked_at": "2026-12-13T09:44:44.062033+00:00",
-  "preview_sha256": "30a477e4694e42c6e33c02208b29806984497be87827b232c1cf0eeb3b7a4466"
+  "checked_at": "2026-12-13T20:30:14.489627+00:00",
+  "preview_sha256": "a8c2393ce804856c0d6812664c814c061e19219a2acc3c06c42738ad411e48cd"
 }

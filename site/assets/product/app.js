@@ -64,6 +64,11 @@
   let refreshGeneration = 0;
   let activeRefreshController = null;
   let bootInFlight = false;
+  // A zone outside every visible group can still be opened from search.
+  let searchRevealedZoneId = null;
+  let zoneSearchMatches = [];
+  let zoneSearchIndex = 0;
+  let zoneSearchChoice = null;
   let markOperationsInFlight = 0;
   let pendingRefreshSnapshot = null;
   let pendingRefreshApplyTimer = null;
@@ -88,6 +93,12 @@
   const groupTabs = document.getElementById("group-tabs");
   const statusEl = document.getElementById("status");
   const statusText = document.getElementById("status-text");
+  const zoneSearchButton = document.getElementById("zone-search-button");
+  const zoneSearchDialog = document.getElementById("zone-search-dialog");
+  const zoneSearchBackdrop = document.getElementById("zone-search-backdrop");
+  const zoneSearchInput = document.getElementById("zone-search-input");
+  const zoneSearchResults = document.getElementById("zone-search-results");
+  const zoneSearchStatus = document.getElementById("zone-search-status");
   const accessButton = document.getElementById("access-button");
   const markedButton = document.getElementById("marked-button");
   const markedDialog = document.getElementById("marked-dialog");
@@ -2017,6 +2028,9 @@
       "aria-label",
       `Select zone ${zone.label}${hasNewItems(zone.id) ? ", new files available" : ""}`,
     );
+    if (zone.id === searchRevealedZoneId) {
+      select.title = "Temporarily shown by search; this zone is outside the current group";
+    }
     select.innerHTML =
       '<span class="zone-marker" aria-hidden="true"></span>' +
       '<span class="zone-label"></span>';
@@ -2418,9 +2432,249 @@
   function getVisibleZones() {
     if (!state.groups.length) return state.zones;
     const group = state.groups.find(g => g.name === state.activeGroupId);
-    if (!group) return [];
-    return state.zones.filter(z => group.zone_ids.includes(z.id));
+    return state.zones.filter(z => group?.zone_ids.includes(z.id) || z.id === searchRevealedZoneId);
   }
+
+  function zoneSearchDistance(query, label, maxDistance) {
+    // Dynamic programming avoids constructing a regular expression from user
+    // input. "*" consumes any number of characters at no cost; taking the
+    // minimum across the last row gives every pattern an implicit trailing "*".
+    const textValue = label.normalize("NFC").toLowerCase();
+    const parts = query.split("*");
+    let position = 0;
+    let exact = true;
+    for (let index = 0; index < parts.length; index += 1) {
+      if (!parts[index]) continue;
+      const found = textValue.indexOf(parts[index], position);
+      if (found < 0 || (index === 0 && found !== 0)) {
+        exact = false;
+        break;
+      }
+      position = found + parts[index].length;
+    }
+    if (exact) return 0;
+    if (!maxDistance) return Infinity;
+    const pattern = Array.from(query);
+    const text = Array.from(textValue);
+    let previous = Array.from({ length: text.length + 1 }, (_, index) => index);
+    let beforePrevious = null;
+    for (let patternIndex = 0; patternIndex < pattern.length; patternIndex += 1) {
+      const character = pattern[patternIndex];
+      const current = new Array(text.length + 1);
+      current[0] = previous[0] + (character === "*" ? 0 : 1);
+      for (let index = 1; index <= text.length; index += 1) {
+        current[index] = character === "*"
+          ? Math.min(previous[index], current[index - 1])
+          : Math.min(
+            previous[index] + 1,
+            current[index - 1] + 1,
+            previous[index - 1] + (character === text[index - 1] ? 0 : 1),
+          );
+        if (character !== "*" && patternIndex > 0 && pattern[patternIndex - 1] !== "*"
+          && index > 1 && character === text[index - 2]
+          && pattern[patternIndex - 1] === text[index - 1]) {
+          current[index] = Math.min(current[index], beforePrevious[index - 2] + 1);
+        }
+      }
+      if (current.every(value => value > maxDistance)) return Infinity;
+      beforePrevious = previous;
+      previous = current;
+    }
+    return previous.reduce((minimum, value) => Math.min(minimum, value), Infinity);
+  }
+
+  function findZones(query) {
+    const normalized = query.normalize("NFC").toLowerCase();
+    const literalCount = Array.from(normalized).filter(character => character !== "*").length;
+    const maxDistance = literalCount < 3 ? 0 : literalCount < 6 ? 1 : 2;
+    const group = state.groups.find(item => item.name === state.activeGroupId);
+    const currentIds = state.groups.length
+      ? new Set(group?.zone_ids || [])
+      : new Set(state.zones.map(zone => zone.id));
+    const buckets = [[], [], [], []];
+    for (const zone of state.zones) {
+      const distance = zoneSearchDistance(normalized, zone.label, maxDistance);
+      if (distance > maxDistance) continue;
+      const inCurrentGroup = currentIds.has(zone.id);
+      const bucket = (inCurrentGroup ? 0 : 2) + (distance ? 1 : 0);
+      buckets[bucket].push({ zone, distance });
+    }
+    for (const bucket of buckets) {
+      bucket.sort((left, right) => left.distance - right.distance
+        || left.zone.label.localeCompare(right.zone.label)
+        || left.zone.id.localeCompare(right.zone.id));
+    }
+    return buckets;
+  }
+
+  function updateZoneSearchSelection(scroll = false) {
+    const options = [...zoneSearchResults.querySelectorAll('[role="option"]')];
+    for (let index = 0; index < options.length; index += 1) {
+      options[index].setAttribute("aria-selected", String(index === zoneSearchIndex));
+    }
+    const selected = options[zoneSearchIndex];
+    if (selected) {
+      zoneSearchInput.setAttribute("aria-activedescendant", selected.id);
+      if (scroll) selected.scrollIntoView({ block: "nearest" });
+    } else {
+      zoneSearchInput.removeAttribute("aria-activedescendant");
+    }
+  }
+
+  function renderZoneSearch() {
+    const buckets = findZones(zoneSearchInput.value);
+    zoneSearchMatches = buckets.flat();
+    zoneSearchIndex = 0;
+    zoneSearchResults.replaceChildren();
+    let optionIndex = 0;
+    const sectionTitles = [state.groups.length ? "Current group" : "All zones", "Other zones"];
+    for (const [sectionIndex, title] of sectionTitles.entries()) {
+      if (sectionIndex) {
+        const divider = document.createElement("hr");
+        divider.setAttribute("role", "presentation");
+        zoneSearchResults.appendChild(divider);
+      }
+      const section = document.createElement("div");
+      section.setAttribute("role", "group");
+      section.setAttribute("aria-label", title);
+      const heading = document.createElement("h3");
+      heading.setAttribute("role", "presentation");
+      heading.textContent = title;
+      section.appendChild(heading);
+      const sectionBuckets = buckets.slice(sectionIndex * 2, sectionIndex * 2 + 2);
+      for (const [kind, matches] of sectionBuckets.entries()) {
+        if (!matches.length) continue;
+        const subheading = document.createElement("h3");
+        subheading.setAttribute("role", "presentation");
+        subheading.textContent = kind ? "Approximate matches" : "Exact matches";
+        section.appendChild(subheading);
+        for (const match of matches) {
+          const option = document.createElement("div");
+          option.className = "zone-search-option";
+          option.id = `zone-search-option-${optionIndex++}`;
+          option.setAttribute("role", "option");
+          option.dataset.zone = match.zone.id;
+          const label = document.createElement("span");
+          label.textContent = match.zone.label;
+          const id = document.createElement("small");
+          id.textContent = match.zone.id;
+          option.append(label, id);
+          option.addEventListener("mousedown", event => event.preventDefault());
+          option.addEventListener("click", () => closeZoneSearch(match.zone.id));
+          section.appendChild(option);
+        }
+      }
+      zoneSearchResults.appendChild(section);
+    }
+    zoneSearchStatus.textContent = `${zoneSearchMatches.length} matching ${zoneSearchMatches.length === 1 ? "zone" : "zones"}`;
+    updateZoneSearchSelection();
+  }
+
+  function revealSearchedZone(zoneId) {
+    const zone = state.zones.find(candidate => candidate.id === zoneId);
+    if (!zone) {
+      toast("The selected zone is no longer available", "error");
+      return;
+    }
+    const activeGroup = state.groups.find(group => group.name === state.activeGroupId);
+    if (state.groups.length && !activeGroup?.zone_ids.includes(zoneId)) {
+      const targetGroup = displayedGroups().find(group => group.zone_ids.includes(zoneId));
+      if (targetGroup) {
+        setActiveGroup(targetGroup.name);
+      } else {
+        // Groups are presentation filters, not permissions. Keep a result
+        // outside visible groups reachable without changing group membership.
+        searchRevealedZoneId = zoneId;
+        renderAll();
+        saveOpenZones();
+      }
+    } else if (searchRevealedZoneId && searchRevealedZoneId !== zoneId) {
+      searchRevealedZoneId = null;
+      renderAll();
+      saveOpenZones();
+    }
+    const currentGroup = state.groups.find(group => group.name === state.activeGroupId);
+    if (groupLayout(currentGroup) === "tab" && !state.openZoneIds.includes(zoneId)) {
+      state.openZoneIds.push(zoneId);
+      saveOpenZones();
+      renderAll();
+    }
+    const temporary = searchRevealedZoneId === zoneId;
+    setActive(zoneId, { announce: !temporary });
+    if (temporary) toast(`Active zone: ${zone.label} (temporarily shown outside this group)`);
+    const element = grid.querySelector(`.zone[data-zone="${CSS.escape(zoneId)}"]`);
+    if (element) {
+      element.scrollIntoView({ block: "nearest", inline: "nearest" });
+      element.querySelector(".zone-select")?.focus({ preventScroll: true });
+    }
+  }
+
+  function finishZoneSearch() {
+    const choice = zoneSearchChoice;
+    zoneSearchChoice = null;
+    if (choice) {
+      dialogInvokers.delete(zoneSearchDialog);
+      revealSearchedZone(choice);
+    } else {
+      restoreDialogInvoker(zoneSearchDialog);
+    }
+    schedulePendingRefreshApply();
+  }
+
+  function closeZoneSearch(zoneId = null) {
+    zoneSearchChoice = zoneId;
+    if (closeDialog(zoneSearchDialog)) return;
+    finishZoneSearch();
+  }
+
+  function openZoneSearch(invoker = document.activeElement) {
+    if (applicationDialogOpen()) return;
+    if (!state.initialized) {
+      toast("Zones are still loading", "warning");
+      return;
+    }
+    if (groupOptionsClose) groupOptionsClose();
+    zoneSearchInput.value = "";
+    zoneSearchChoice = null;
+    renderZoneSearch();
+    openDialog(zoneSearchDialog, invoker);
+  }
+
+  zoneSearchButton.addEventListener("click", () => openZoneSearch(zoneSearchButton));
+  document.getElementById("zone-search-close").addEventListener("click", () => closeZoneSearch());
+  zoneSearchBackdrop.addEventListener("click", () => closeZoneSearch());
+  zoneSearchDialog.addEventListener("click", event => {
+    if (event.target === zoneSearchDialog) closeZoneSearch();
+  });
+  zoneSearchDialog.addEventListener("close", finishZoneSearch);
+  zoneSearchDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeZoneSearch();
+  });
+  zoneSearchInput.addEventListener("input", renderZoneSearch);
+  zoneSearchInput.addEventListener("keydown", event => {
+    if (event.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeZoneSearch();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (zoneSearchMatches.length) {
+        const delta = event.key === "ArrowDown" ? 1 : -1;
+        zoneSearchIndex = (zoneSearchIndex + delta + zoneSearchMatches.length) % zoneSearchMatches.length;
+        updateZoneSearchSelection(true);
+      }
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (zoneSearchMatches[zoneSearchIndex]) closeZoneSearch(zoneSearchMatches[zoneSearchIndex].zone.id);
+    } else if (event.key !== "Tab") {
+      // Other application shortcuts must not consume letters typed in search.
+      event.stopPropagation();
+    }
+  });
 
   function isGroupLayout(value) {
     return value === "area" || value === "tab";
@@ -2858,6 +3112,7 @@
       state.activeGroupId = displayedGroups()[0]?.name || null;
     }
     if (state.activeGroupId === previous) return false;
+    searchRevealedZoneId = null;
     state.openZoneIds = [];
     if (state.initialized) saveOpenZones();
     state.tabSelectionAnchorId = null;
@@ -2925,6 +3180,9 @@
       link.setAttribute("aria-expanded", String(state.openZoneIds.includes(zone.id)));
       link.setAttribute("aria-pressed", String(state.openZoneIds.includes(zone.id)));
       link.setAttribute("aria-controls", "tab-zone-main");
+      if (zone.id === searchRevealedZoneId) {
+        link.title = "Temporarily shown by search; this zone is outside the current group";
+      }
       link.addEventListener("focus", () => setActive(zone.id));
       link.addEventListener("click", event => toggleOpenZone(zone.id, event));
       if (zone.id === state.activeId) link.classList.add("active");
@@ -3042,6 +3300,14 @@
     updateNewItemState(nextZones);
     state.zones = nextZones;
     state.groups = groups;
+    if (searchRevealedZoneId) {
+      const activeGroup = state.groups.find(group => group.name === state.activeGroupId);
+      if (!state.zones.some(zone => zone.id === searchRevealedZoneId)
+        || !state.groups.length
+        || activeGroup?.zone_ids.includes(searchRevealedZoneId)) {
+        searchRevealedZoneId = null;
+      }
+    }
     for (const zoneId of Object.keys(state.selectedByZone)) {
       const zone = state.zones.find(item => item.id === zoneId);
       if (!zone || !zone.items.some(item => item.id === state.selectedByZone[zoneId])) {
@@ -3198,7 +3464,8 @@
 
   function applicationDialogOpen() {
     return isDialogOpen(pv) || isDialogOpen(replacementDialog)
-      || isDialogOpen(accessDialog) || isDialogOpen(markedDialog);
+      || isDialogOpen(accessDialog) || isDialogOpen(markedDialog)
+      || isDialogOpen(zoneSearchDialog);
   }
 
   function dialogInvokerSelector(candidate) {
@@ -3598,6 +3865,8 @@
     if (!group || !groupIsDisplayed(group)) return;
     const restoreGroupFocus = groupTabs && groupTabs.contains(document.activeElement);
     const groupChanged = state.activeGroupId !== groupName;
+    const revealedZoneId = searchRevealedZoneId;
+    searchRevealedZoneId = null;
     state.activeGroupId = groupName;
     try {
       localStorage.setItem("pb.activeGroup", groupName);
@@ -3607,6 +3876,10 @@
       saveOpenZones();
       state.tabSelectionAnchorId = null;
       setActive(null);
+    } else if (revealedZoneId && !group.zone_ids.includes(revealedZoneId)) {
+      state.openZoneIds = state.openZoneIds.filter(id => id !== revealedZoneId);
+      saveOpenZones();
+      if (state.activeId === revealedZoneId) setActive(null);
     }
     renderGroups();
     renderAll();
@@ -4121,7 +4394,8 @@
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop
+          : dialog === zoneSearchDialog ? zoneSearchBackdrop : accessBackdrop;
     if (typeof dialog.showModal === "function") {
       dialog.classList.remove("dialog-fallback");
       if (backdrop) backdrop.hidden = true;
@@ -4140,7 +4414,8 @@
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop
+          : dialog === zoneSearchDialog ? zoneSearchBackdrop : accessBackdrop;
     if (dialog.classList.contains("dialog-fallback")) {
       dialog.classList.remove("dialog-fallback");
       dialog.removeAttribute("open");
@@ -4542,7 +4817,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    const fallbackDialog = [pv, replacementDialog, accessDialog, markedDialog]
+    const fallbackDialog = [pv, replacementDialog, accessDialog, markedDialog, zoneSearchDialog]
       .find(dialog => dialog.classList.contains("dialog-fallback"));
     if (fallbackDialog) {
       if (event.key === "Escape") {
@@ -4550,6 +4825,7 @@
         if (fallbackDialog === pv) closePreview();
         else if (fallbackDialog === replacementDialog) closeReplacementPrompt(false);
         else if (fallbackDialog === markedDialog) closeMarkedDialog();
+        else if (fallbackDialog === zoneSearchDialog) closeZoneSearch();
         else closeAccessPanel();
       } else if (event.key === "Tab") {
         trapFallbackDialog(event, fallbackDialog);
@@ -4565,8 +4841,14 @@
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const tag = (event.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (tag === "input" || tag === "textarea" || tag === "select"
+      || event.target.closest?.("[contenteditable]:not([contenteditable='false'])")) return;
     const key = event.key.toLowerCase();
+    if (key === "s" && !event.repeat && !event.isComposing) {
+      event.preventDefault();
+      openZoneSearch();
+      return;
+    }
     if (key === "a" || key === "u") {
       const target = event.target;
       const button = target?.closest?.("button");

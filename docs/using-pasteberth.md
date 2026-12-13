@@ -18,6 +18,22 @@ Zones can separate projects, topics, or stages. For serial development across
 several projects, use each project's exchange zone to keep its inputs and
 results apart; there is no requirement to work on all projects at once.
 
+**Since `2.1.37` — Search zones:** press `S`, or choose `Search zones`, and type a
+zone name. Search is case-insensitive. `*` matches any sequence, including an
+empty sequence, and can appear more than once. A final `*` is implied: `alpha`
+matches names beginning with `alpha`, while `*alpha` can match it elsewhere.
+Literal characters in the pattern may also match approximately: three to five
+characters permit one insertion, deletion, substitution, or adjacent
+transposition; six or more permit two. One or two literal characters do not
+permit typos.
+
+Results show exact then approximate matches in the current group, followed by a
+divider and exact then approximate matches in other zones. Use the arrow keys
+and Enter, or click a result, to open and activate it; Escape closes search.
+When the zone is in another visible group, Pasteberth opens that group. A zone
+outside all visible groups is shown temporarily without changing configured
+group membership. Search uses the zones available to the current session.
+
 ## Put an Artifact In
 
 1. Select the intended paste target, then press `Ctrl+V` or `Command+V` for clipboard content.

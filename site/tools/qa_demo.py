@@ -104,6 +104,22 @@ class DemoTests(unittest.IsolatedAsyncioTestCase):
     async def test_mixed_clipboard_uses_rich_copy(self):
         await self.clipboard(True)
 
+    async def test_zone_search_uses_working_tree_frontend(self):
+        await self.page.keyboard.press("s")
+        input_box = self.page.locator("#zone-search-input")
+        await input_box.fill("*tla")
+        result = self.page.locator(
+            '#zone-search-results [role="option"][data-zone="atlas-ignoredbygit-exchange"]'
+        )
+        await result.wait_for()
+        await result.click()
+        self.assertEqual(
+            await self.page.locator(
+                '.zone[data-zone="atlas-ignoredbygit-exchange"] .zone-select'
+            ).get_attribute("aria-current"),
+            "true",
+        )
+
     async def test_generic_seed_content_has_no_digest_authority(self):
         result = await self.page.evaluate('''async () => {
           const zones=await demoTest.zones(), reads=[];

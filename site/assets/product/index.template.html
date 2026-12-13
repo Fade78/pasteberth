@@ -16,6 +16,7 @@
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
+    <button id="zone-search-button" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="zone-search-dialog" aria-keyshortcuts="S">Search zones</button>
     <button id="marked-button" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="marked-dialog">Marked items</button>
     <button id="access-button" class="ghost-btn" type="button" hidden aria-haspopup="dialog" aria-controls="access-dialog">Access</button>
     <form id="logout-form" action="__PASTEBERTH_URL_PREFIX__/logout" method="post" hidden>
@@ -29,11 +30,26 @@
 <main id="grid" class="grid"></main>
 
 <footer class="help">
-  Select a zone button, tab-zone link, or <kbd>1</kbd>–<kbd>9</kbd> to set the paste target · <kbd>Ctrl</kbd>/<kbd>Command</kbd>+<kbd>V</kbd> pastes there · <kbd>C</kbd> copies the selected link · in tab view <kbd>Shift</kbd>-click selects a zone range and <kbd>Ctrl</kbd>/<kbd>Command</kbd>-click adds or removes zones · <kbd>A</kbd> opens all visible zones and <kbd>U</kbd> closes them without changing the paste target · click a thumbnail to select content, <kbd>Shift</kbd>-click a range, or <kbd>Ctrl</kbd>/<kbd>Command</kbd>-click several · drag and drop directly onto a zone
+  Select a zone button, tab-zone link, or <kbd>1</kbd>–<kbd>9</kbd> to set the paste target · <kbd>S</kbd> searches zones · <kbd>Ctrl</kbd>/<kbd>Command</kbd>+<kbd>V</kbd> pastes there · <kbd>C</kbd> copies the selected link · in tab view <kbd>Shift</kbd>-click selects a zone range and <kbd>Ctrl</kbd>/<kbd>Command</kbd>-click adds or removes zones · <kbd>A</kbd> opens all visible zones and <kbd>U</kbd> closes them without changing the paste target · click a thumbnail to select content, <kbd>Shift</kbd>-click a range, or <kbd>Ctrl</kbd>/<kbd>Command</kbd>-click several · drag and drop directly onto a zone
 </footer>
 
 <div id="toast" class="toast" role="status" hidden></div>
 <input id="file-picker" type="file" multiple hidden>
+
+<div id="zone-search-backdrop" class="dialog-fallback-backdrop" hidden></div>
+<dialog id="zone-search-dialog" class="access-dialog zone-search-dialog" aria-labelledby="zone-search-title">
+  <div class="access-head">
+    <h2 id="zone-search-title">Search zones</h2>
+    <button id="zone-search-close" class="ghost-btn" type="button">Close</button>
+  </div>
+  <label for="zone-search-input">Zone name</label>
+  <input id="zone-search-input" type="text" maxlength="128" autocomplete="off" autofocus
+         role="combobox" aria-expanded="true" aria-controls="zone-search-results"
+         aria-autocomplete="list" aria-describedby="zone-search-help">
+  <p id="zone-search-help" class="dialog-note">Use * for any sequence; a trailing * is implied. Approximate matches allow one typo for 3–5 characters or two for 6 or more, excluding *. Arrow keys select; Enter opens; Escape closes.</p>
+  <div id="zone-search-results" class="zone-search-results" role="listbox" aria-label="Matching zones"></div>
+  <p id="zone-search-status" class="dialog-note" role="status"></p>
+</dialog>
 
 <div id="marked-backdrop" class="dialog-fallback-backdrop" hidden></div>
 <dialog id="marked-dialog" class="access-dialog" aria-labelledby="marked-title">

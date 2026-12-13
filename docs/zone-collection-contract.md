@@ -1,8 +1,8 @@
 # Pasteberth Zone Collection Contract
 
 Status: implemented contract. This document describes `[[zone_collection]]`
-and the sidecar storage used by the zones it discovers. Changes since `2.1.36`
-are marked **Unreleased**; the runtime version is `2.1.36`.
+and the sidecar storage used by the zones it discovers. Changes since `2.1.37`
+are marked **Unreleased**; the runtime version is `2.1.37`.
 
 For a setup walkthrough, see [provisioning](provisioning.md) and the
 [project-zones recipe](recipes/project-zones.md). This page is the detailed

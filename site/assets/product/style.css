@@ -918,6 +918,61 @@ dialog.access-dialog {
 dialog.access-dialog::backdrop { background: rgba(4, 6, 9, 0.72); }
 dialog.access-dialog:not([open]) { display: none; }
 
+dialog.zone-search-dialog {
+  width: min(94vw, 42rem);
+  max-width: min(94vw, 42rem);
+}
+.zone-search-dialog > label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+  font-weight: 600;
+}
+#zone-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text);
+  font: inherit;
+}
+#zone-search-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.zone-search-results {
+  max-height: 48vh;
+  overflow: auto;
+  margin-top: 0.7rem;
+}
+.zone-search-results h3 {
+  margin: 0.8rem 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.zone-search-results hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin: 0.75rem 0;
+}
+.zone-search-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.zone-search-option[aria-selected="true"],
+.zone-search-option:hover { background: rgba(77, 163, 255, 0.2); }
+.zone-search-option small {
+  margin-left: auto;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .access-head,
 .section-head,
 .token-card-head,

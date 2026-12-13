@@ -133,11 +133,13 @@ Start with [project zones](docs/recipes/project-zones.md), or follow
 
 ## Quick Start
 
-The documented runtime is **2.1.36**, officially supported on **Linux** with
+The documented runtime is **2.1.37**, officially supported on **Linux** with
 **Python 3.11+** and a supported local filesystem. It has no third-party Python
 runtime dependency.
 
-The interface supports persistent shared marks on managed items and
+Since `2.1.37`, `S` opens a zone search with wildcards and typo tolerance; see
+[Choose a Zone](docs/using-pasteberth.md#choose-a-zone). The interface also
+supports persistent shared marks on managed items and
 keeps the content index above the item controls at a fixed height. Marks do not
 protect items from retention. Older versions can reject marked sidecars; see
 the [storage reference](docs/reference/storage.md#filesystem-layout-and-data-ownership).
@@ -159,7 +161,7 @@ memory adapter, not production authentication or storage.
 For a first local runtime trial:
 
 ```sh
-git clone --branch v2.1.36 --depth 1 https://github.com/Fade78/pasteberth.git
+git clone --branch v2.1.37 --depth 1 https://github.com/Fade78/pasteberth.git
 cd pasteberth
 ./PasteBerth/pasteberth
 ```
@@ -185,7 +187,7 @@ directory is independent of the documentation and development tooling.
 - **Retention, not archiving:** history covers currently managed files; a stable filename is not versioning or permanent retention.
 - **Clipboard limits:** supported content can be copied; normal HTML copying is sanitized, but explicit raw-HTML copying and downloads preserve original content.
 
-| Area | 2.1.36 support |
+| Area | 2.1.37 support |
 |---|---|
 | Server | Linux, Python 3.11 or newer |
 | Storage | Local filesystem with required backend capabilities |

@@ -4,6 +4,13 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.37] - 2026-12-13
+
+### Zone Search
+
+- search zone names with `S` or the Search zones button, prioritizing the
+  current group and supporting `*` wildcards and bounded typo tolerance.
+
 ## [2.1.36] - 2026-12-13
 
 ### Marks and Selection

@@ -28,6 +28,11 @@ test("sert l'application entièrement sous le préfixe", async ({ page, baseURL 
     "src",
     "/paste/static/favicon.svg",
   );
+  await page.keyboard.press("s");
+  await page.locator("#zone-search-input").fill("Secondary");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('[data-zone="secondary"] .zone-select'))
+    .toHaveAttribute("aria-current", "true");
   await page.getByRole("button", { name: "Select zone Default" }).click();
 
   await page.evaluate((base64) => {
