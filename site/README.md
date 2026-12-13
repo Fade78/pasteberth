@@ -1,8 +1,8 @@
 # Pasteberth Presentation Site
 
-Static presentation **site 2.1**, integrated with the **2.1.37 product
-frontend**. It includes the zone-search feature. The interactive demo uses a
-memory adapter, not production authentication or storage.
+Static presentation **site 2.1**, integrated with the **2.1.38 product
+frontend**. It includes per-group tab selection.
+The interactive demo uses a memory adapter, not production authentication or storage.
 English by default, French selectable; the actual product UI remains English.
 No framework, backend changes, telemetry, remote fonts or deployment.
 
@@ -182,7 +182,7 @@ ZIP regressions verify the advertised 64-file limit, adapter rejection of 65 fil
 before reading blobs, and the unchanged UI's error toast without form submission.
 A 64-file selection still downloads an exact, valid ZIP. These are browser-memory
 tests, not daemon storage or native clipboard tests.
-The demo also exercises the zone-search interaction.
+The demo also exercises zone search and per-group tab selection.
 Generic-transport regressions check seed and mutation response names, exact content
 bytes, empty HEAD bodies, nullable validators and explicit refusal of conditional
 reads. QA report hashes pin built site artifacts; they are not demo item digests
@@ -211,11 +211,11 @@ is evidence for this revision.
 | Sources, scratch/write confinement, MIME, captures, links, export allowlist and copy guard | 10 passed, 0 failed | `qa/source-report.json` |
 | In-memory interaction QA, EN/FR at nine widths (320-1920px) | 72 passed, 0 failed | `qa/report.json` |
 | Locale, palette and current frontend equality | 72 passed, 0 failed | `qa/brand-language-report.json` |
-| Demo generic items, absent validators, clipboard, MIME, quota, ZIP count and zone search | 11 passed, 0 failed | `qa/demo-report.json` |
+| Demo generic items, absent validators, clipboard, MIME, quota, ZIP count, zone search and tab selection | 12 passed, 0 failed | `qa/demo-report.json` |
 | Browser-generated TOML and real temporary discovery | 25 passed, 0 failed | `qa/native-config-report.json` |
 | Actual static HTTP, Markdown/Python source bytes, URL/Storage, root and mount | 38 passed, 0 failed | `qa/http-report.json` |
 
-Total: **228 passed, 0 failed** in these reports. JavaScript syntax checks also include the synced product
+Total: **229 passed, 0 failed** in these reports. JavaScript syntax checks also include the synced product
 `assets/product/app.js`. All commands used repository `work/tmp` as `TMPDIR`
 and `PYTHONDONTWRITEBYTECODE=1`; explicit QA fixtures used `work/tmp/site`.
 
@@ -274,10 +274,10 @@ examples, license and three small historical captures were retained. No old
 preview images, old QA success reports or private screenshots were imported.
 
 **The screenshots remain historical 2.1.18 captures from the archive dated
-8 September 2026**, not screenshots of runtime 2.1.37. Their inherited capture
+8 September 2026**, not screenshots of runtime 2.1.38. Their inherited capture
 method and exact hashes are documented separately. The interactive demo, by
-contrast, uses the 2.1.37 frontend and a memory-only adapter.
-Its displayed runtime version is 2.1.37, not a daemon certification.
+contrast, uses the 2.1.38 frontend and a memory-only adapter.
+Its displayed runtime version is 2.1.38, not a daemon certification.
 
 Demo uploads are limited to 8 MiB per file and 32 MiB of files in total; this is
 not a strict JavaScript memory ceiling or the server's configured upload limit

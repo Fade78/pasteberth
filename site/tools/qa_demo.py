@@ -120,6 +120,22 @@ class DemoTests(unittest.IsolatedAsyncioTestCase):
             "true",
         )
 
+    async def test_tab_groups_remember_open_zones(self):
+        await self.page.locator('.group-tab[data-group="Projects"]').click()
+        await self.page.locator('.tab-zone-link[data-zone="atlas-ignoredbygit-exchange"]').click()
+        await self.page.locator('.tab-zone-link[data-zone="orbit-ignoredbygit-exchange"]').click(
+            modifiers=["Control"]
+        )
+        await self.page.locator('.group-tab[data-group="Focus"]').click()
+        await self.page.locator('.tab-zone-link[data-zone="atlas-ignoredbygit-exchange"]').click()
+        await self.page.locator('.group-tab[data-group="Projects"]').click()
+        await self.page.locator(
+            '.tab-zone-main .zone[data-zone="atlas-ignoredbygit-exchange"]'
+        ).wait_for()
+        await self.page.locator(
+            '.tab-zone-main .zone[data-zone="orbit-ignoredbygit-exchange"]'
+        ).wait_for()
+
     async def test_generic_seed_content_has_no_digest_authority(self):
         result = await self.page.evaluate('''async () => {
           const zones=await demoTest.zones(), reads=[];

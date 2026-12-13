@@ -24,6 +24,8 @@ test("sert l'application entièrement sous le préfixe", async ({ page, baseURL 
   await page.goto("./", { waitUntil: "domcontentloaded" });
   await expect(page.locator(".zone")).toHaveCount(2);
   await expect(page.locator("#status-text")).toHaveText("online");
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("pb.openZonesByGroup:/paste"))))
+    .toEqual(expect.any(Array));
   await expect(page.locator(".brand-icon")).toHaveAttribute(
     "src",
     "/paste/static/favicon.svg",

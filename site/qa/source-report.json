@@ -1,7 +1,7 @@
 {
   "scope": "Source equality, deterministic MIME-independent rebuild, work/tmp/site scratch validation, no writes before symlink validation, historical capture hashes, local links, explicit public allowlist and GNU cp data/sidecar guard (register stubbed)",
-  "checked_at": "2026-12-13T20:29:49.505400+00:00",
-  "preview_sha256": "a8c2393ce804856c0d6812664c814c061e19219a2acc3c06c42738ad411e48cd",
+  "checked_at": "2026-12-13T21:32:41.923065+00:00",
+  "preview_sha256": "74ff5845a7e0ffaaec02151983fc25dae820719b4d406fda6e40a942808c61bf",
   "summary": {
     "passed": 10,
     "failed": 0

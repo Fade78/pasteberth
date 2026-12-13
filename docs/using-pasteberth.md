@@ -34,6 +34,14 @@ When the zone is in another visible group, Pasteberth opens that group. A zone
 outside all visible groups is shown temporarily without changing configured
 group membership. Search uses the zones available to the current session.
 
+**Since `2.1.38` — Tab groups:** the open zones are remembered separately for
+each group during the current browser-tab session, including page reloads.
+Returning to a group reopens only zones that are still members of that group.
+Switching groups does not automatically reactivate the previous paste target.
+If session storage is unavailable, the selection remains in memory until the
+page is reloaded. The previous global open-zone preference is used as a fallback
+when no per-group session state exists.
+
 ## Put an Artifact In
 
 1. Select the intended paste target, then press `Ctrl+V` or `Command+V` for clipboard content.

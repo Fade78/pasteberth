@@ -4,6 +4,13 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.38] - 2026-12-13
+
+### Tab Group Selection
+
+- remember the open zones separately for each group during the browser-tab
+  session, including page reloads, while filtering zones no longer in the group.
+
 ## [2.1.37] - 2026-12-13
 
 ### Zone Search

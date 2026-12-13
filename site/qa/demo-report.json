@@ -1,10 +1,10 @@
 {
   "scope": "Memory demo: generic item transport, absent validators, synthetic clipboard, quota and ZIP limits; not backend conditional-read verification.",
-  "checked_at": "2026-12-13T20:30:19.998233+00:00",
+  "checked_at": "2026-12-13T21:33:24.246587+00:00",
   "browser": "145.0.7632.6",
-  "demo_sha256": "42d6f9ea3da5f274dc287975e9d867d2848977ea6736098c61599c288cda6e8c",
+  "demo_sha256": "d2c256355b0251575a7370ff47783caf0566ce74a777f1098b1f3c38f8e2b8c6",
   "summary": {
-    "passed": 11,
+    "passed": 12,
     "failed": 0
   },
   "failures": []

@@ -11,6 +11,7 @@
  */
 (() => {
   const URL_PREFIX = document.body.dataset.urlPrefix || "";
+  const GROUP_OPEN_ZONES_KEY = `pb.openZonesByGroup:${URL_PREFIX || "/"}`;
   const REFRESH_INTERVAL_MS = 10_000;
   const INTERNAL_TRANSFER_MIME = "application/x-pasteberth-transfer";
   const TRANSIENT_FOCUS_CLASSES = new Set([
@@ -64,6 +65,7 @@
   let refreshGeneration = 0;
   let activeRefreshController = null;
   let bootInFlight = false;
+  const openZonesByGroup = new Map();
   // A zone outside every visible group can still be opened from search.
   let searchRevealedZoneId = null;
   let zoneSearchMatches = [];
@@ -2815,22 +2817,73 @@
     } catch (_) {}
   }
 
+  function validOpenZonesForGroup(groupId, zoneIds) {
+    const knownZones = new Set(state.zones.map(zone => zone.id));
+    const group = state.groups.find(item => item.name === groupId);
+    const members = state.groups.length ? new Set(group?.zone_ids || []) : knownZones;
+    return [...new Set(zoneIds.filter(
+      zoneId => typeof zoneId === "string" && knownZones.has(zoneId) && members.has(zoneId),
+    ))];
+  }
+
+  function rememberOpenZones(groupId, zoneIds) {
+    openZonesByGroup.set(groupId, validOpenZonesForGroup(groupId, zoneIds));
+    try {
+      sessionStorage.setItem(GROUP_OPEN_ZONES_KEY, JSON.stringify([...openZonesByGroup]));
+    } catch (_) {
+      // The in-memory map still preserves selections until the page is reloaded.
+    }
+  }
+
+  function restoreOpenZones(groupId) {
+    return validOpenZonesForGroup(groupId, openZonesByGroup.get(groupId) || []);
+  }
+
   function loadOpenZones() {
+    let hasSessionState = false;
+    try {
+      const sessionValue = sessionStorage.getItem(GROUP_OPEN_ZONES_KEY);
+      if (sessionValue !== null) {
+        const entries = JSON.parse(sessionValue);
+        if (Array.isArray(entries)) {
+          for (const entry of entries) {
+            if (Array.isArray(entry) && entry.length === 2
+              && (entry[0] === null || typeof entry[0] === "string")
+              && Array.isArray(entry[1])) {
+              openZonesByGroup.set(entry[0], entry[1]);
+            }
+          }
+          hasSessionState = true;
+        }
+      }
+    } catch (_) {}
+    if (openZonesByGroup.has(state.activeGroupId)) {
+      state.openZoneIds = restoreOpenZones(state.activeGroupId);
+      return;
+    }
+    if (hasSessionState) {
+      state.openZoneIds = [];
+      return;
+    }
+    // Older versions stored the open zones globally rather than per group.
     try {
       const raw = localStorage.getItem("pb.openZones");
       if (raw === null) {
         const activeZoneId = localStorage.getItem("pb.activeZone");
-        state.openZoneIds = activeZoneId ? [activeZoneId] : [];
+        state.openZoneIds = validOpenZonesForGroup(
+          state.activeGroupId, activeZoneId ? [activeZoneId] : [],
+        );
         return;
       }
       const stored = JSON.parse(raw);
       if (Array.isArray(stored)) {
-        state.openZoneIds = stored.filter(zoneId => typeof zoneId === "string");
+        state.openZoneIds = validOpenZonesForGroup(state.activeGroupId, stored);
       }
     } catch (_) {}
   }
 
   function saveOpenZones() {
+    rememberOpenZones(state.activeGroupId, state.openZoneIds);
     try {
       localStorage.setItem("pb.openZones", JSON.stringify(state.openZoneIds));
     } catch (_) {}
@@ -3113,7 +3166,8 @@
     }
     if (state.activeGroupId === previous) return false;
     searchRevealedZoneId = null;
-    state.openZoneIds = [];
+    if (state.initialized) rememberOpenZones(previous, state.openZoneIds);
+    state.openZoneIds = state.initialized ? restoreOpenZones(state.activeGroupId) : [];
     if (state.initialized) saveOpenZones();
     state.tabSelectionAnchorId = null;
     try {
@@ -3865,6 +3919,7 @@
     if (!group || !groupIsDisplayed(group)) return;
     const restoreGroupFocus = groupTabs && groupTabs.contains(document.activeElement);
     const groupChanged = state.activeGroupId !== groupName;
+    if (groupChanged) rememberOpenZones(state.activeGroupId, state.openZoneIds);
     const revealedZoneId = searchRevealedZoneId;
     searchRevealedZoneId = null;
     state.activeGroupId = groupName;
@@ -3872,7 +3927,7 @@
       localStorage.setItem("pb.activeGroup", groupName);
     } catch (_) {}
     if (groupChanged) {
-      state.openZoneIds = [];
+      state.openZoneIds = restoreOpenZones(groupName);
       saveOpenZones();
       state.tabSelectionAnchorId = null;
       setActive(null);

@@ -790,7 +790,7 @@ test("le layout tab ouvre une zone et permet une sélection multiple au Shift-cl
   await page.locator('.group-tab[data-group="All"]').click();
   await expect(page.locator(".grid")).not.toHaveClass(/tab-layout/);
   await page.locator('.group-tab[data-group="Tabbed"]').click();
-  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(0);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(1);
   await secondaryLink.click();
   await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
   await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(0);
@@ -1003,12 +1003,99 @@ test("migre la zone active historique vers les zones ouvertes", async ({ page })
   await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
 
   await page.evaluate(() => {
+    sessionStorage.removeItem("pb.openZonesByGroup:/");
     localStorage.removeItem("pb.openZones");
     localStorage.setItem("pb.activeZone", "secondary");
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#status-text")).toHaveText("online");
   await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
+});
+
+test("mémorise indépendamment les zones ouvertes de chaque groupe pendant la session", async ({ page }) => {
+  await addTertiaryTabZone(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#status-text")).toHaveText("online");
+
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await page.locator('.tab-zone-link[data-zone="default"]').click();
+  await page.locator('.tab-zone-link[data-zone="tertiary"]').click({ modifiers: ["Control"] });
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(2);
+  await page.locator('.group-tab[data-group="Secondary"]').click();
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(0);
+  await page.locator('.tab-zone-link[data-zone="secondary"]').click();
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(1);
+
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(1);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="tertiary"]')).toHaveCount(1);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(0);
+  await expect(page.locator('.tab-zone-link[aria-current="true"]')).toHaveCount(0);
+
+  await page.locator('.group-tab[data-group="Secondary"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#status-text")).toHaveText("online");
+  await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(1);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="tertiary"]')).toHaveCount(1);
+  await page.locator('.group-tab[data-group="Secondary"]').click();
+  await page.keyboard.press("u");
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(0);
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await page.locator('.group-tab[data-group="Secondary"]').click();
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(0);
+});
+
+test("ignore les zones absentes et les valeurs invalides du stockage de session", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("pb.activeGroup", "Tabbed");
+    sessionStorage.setItem("pb.openZonesByGroup:/", JSON.stringify([
+      ["Tabbed", ["default", 42, "missing-zone", "default"]],
+    ]));
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#status-text")).toHaveText("online");
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(1);
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(1);
+});
+
+test("ne rouvre pas une zone retirée du groupe pendant une autre vue", async ({ page }) => {
+  await openApp(page);
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await page.locator('.tab-zone-link[data-zone="default"]').click();
+  await page.locator('.tab-zone-link[data-zone="secondary"]').click({ modifiers: ["Control"] });
+  await expect(page.locator(".tab-zone-main .zone")).toHaveCount(2);
+  await page.locator('.group-tab[data-group="All"]').click();
+  await page.route("**/api/zones?schema=items", async route => {
+    const response = await route.fetch();
+    const overview = await response.json();
+    const group = overview.groups.find(item => item.name === "Tabbed");
+    group.zone_ids = ["secondary"];
+    group.zone_count = 1;
+    await route.fulfill({ response, json: overview });
+  });
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator('.group-tab[data-group="Tabbed"]')).toContainText("(1)");
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(0);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="secondary"]')).toHaveCount(1);
+});
+
+test("conserve les sélections entre groupes lorsque le stockage de session est bloqué", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get() { throw new Error("storage blocked"); },
+    });
+  });
+  await openApp(page);
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await page.locator('.tab-zone-link[data-zone="default"]').click();
+  await page.locator('.group-tab[data-group="All"]').click();
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="default"]')).toHaveCount(1);
 });
 
 test("sélectionne des plages de zones TAB avec les modificateurs et masque la colonne", async ({ page }) => {

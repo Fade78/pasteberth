@@ -106,24 +106,30 @@ test("opens and activates a current-group zone without closing other open zones"
 
 test("opens the group containing a result outside the current group", async ({ page, request }) => {
   await setup(page, request);
+  await page.locator('.tab-zone-link[data-zone="c-exact"]').click();
   await openSearch(page);
   await page.locator("#zone-search-input").fill("Alpha Beyond");
   await page.keyboard.press("Enter");
   await expect(page.locator("#zone-search-dialog")).toBeHidden();
   await expect(page.locator('.group-tab[data-group="Other"]')).toHaveClass(/active/);
   await expect(page.locator('.zone[data-zone="o-exact"] .zone-select')).toHaveAttribute("aria-current", "true");
+  await page.locator('.group-tab[data-group="Current"]').click();
+  await expect(page.locator('.tab-zone-main .zone[data-zone="c-exact"]')).toBeVisible();
 });
 
 test("opens a zone absent from all configured groups without changing group membership", async ({ page, request }) => {
   await setup(page, request);
+  await page.locator('.tab-zone-link[data-zone="c-exact"]').click();
   await openSearch(page);
   await page.locator("#zone-search-input").fill("Alpha Unassigned");
   await page.keyboard.press("Enter");
   await expect(page.locator('.group-tab[data-group="Current"]')).toHaveClass(/active/);
   await expect(page.locator('.tab-zone-main .zone[data-zone="o-ungrouped"]')).toBeVisible();
   await expect(page.locator('.zone[data-zone="o-ungrouped"] .zone-select')).toHaveAttribute("aria-current", "true");
+  await page.locator('.group-tab[data-group="Other"]').click();
   await page.locator('.group-tab[data-group="Current"]').click();
   await expect(page.locator('.zone[data-zone="o-ungrouped"]')).toHaveCount(0);
+  await expect(page.locator('.tab-zone-main .zone[data-zone="c-exact"]')).toBeVisible();
 });
 
 test("supports arrow keys and Escape without stealing typed characters or browser shortcuts", async ({ page, request }) => {
