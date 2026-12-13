@@ -137,6 +137,13 @@ effective `upload_limit_bytes` value. That value is the smaller of the hard
 upload limit and the bytes that can be accepted without crossing the configured
 free-space safeguards; raw disk capacity is not returned.
 
+**Since `2.1.35`:** item payloads include a boolean `marked`. Set it with
+`PATCH /api/zones/{id}/items/{filename}/mark` and the JSON body
+`{"marked":true}` or `{"marked":false}`. The operation requires zone `W`;
+a write-only token receives `{"updated":true}` rather than item metadata.
+Setting a mark does not change content bytes, content ETag, or the `NEW`
+indicator. Multiple updates are independent and can partially succeed.
+
 The `POST /api/drop/resolve` endpoint accepts a target directory
 and returns its configured zone ID after static/collection and canonical-path
 resolution. It is used by the filesystem client when the client has no local

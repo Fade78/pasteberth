@@ -4,8 +4,8 @@
 
 This is the repository integration of the approved **presentation site 2.1**,
 not an independent Pasteberth release. Its interactive demo uses the product
-frontend from **2.1.34** with a memory-only adapter. Runtime `__version__` and
-`pyproject.toml` agree on **2.1.34**.
+frontend from **2.1.35** with a memory-only adapter. Runtime `__version__` and
+`pyproject.toml` agree on **2.1.35**.
 Transfers, asynchronous discovery and `first-directory` labels shipped in 2.1.19.
 
 The 2.1.22 frontend added a date to card timestamps when stored `created_at`
@@ -117,7 +117,7 @@ fallback, not dynamically fetched or converted to a portal.
 
 ## Historical Screenshots
 
-**The three `assets/interface-*.png` files are historical, not current 2.1.34
+**The three `assets/interface-*.png` files are historical, not current 2.1.35
 screenshots.** Their bytes are pinned in `capture-manifest.json`. They were retained
 unchanged from the archive dated **8 September 2026**. That date comes from ZIP
 entries; an exact original capture timestamp was not independently established.

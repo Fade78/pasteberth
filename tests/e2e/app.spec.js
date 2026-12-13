@@ -496,6 +496,29 @@ test.describe("timestamps", () => {
     await page.setViewportSize({ width: 500, height: 800 });
     await expect(thumbs).toHaveCSS("max-height", "132px");
   });
+
+  test("garde l'index fixe au-dessus des commandes entre deux types d'objets", async ({ page }) => {
+    await mockItems(page, [
+      { filename: "image.png", kind: "image", mime: "image/png", width: 1, height: 1,
+        created_at: "2026-01-01T12:00:00Z" },
+      { filename: "archive.bin", created_at: "2026-01-01T12:00:00Z" },
+    ]);
+    await openApp(page);
+    const zone = page.locator('.zone[data-zone="default"]');
+    const index = zone.locator(".history-index");
+    const dimensions = () => index.evaluate(el => ({
+      top: el.getBoundingClientRect().top,
+      height: el.getBoundingClientRect().height,
+      beforeControls: !!(el.compareDocumentPosition(el.parentElement.querySelector(".latest"))
+        & Node.DOCUMENT_POSITION_FOLLOWING),
+    }));
+    const before = await dimensions();
+    await zone.locator('.thumb-wrap[data-item-id="archive.bin"]').click();
+    const after = await dimensions();
+    expect(after).toEqual(before);
+    expect(after.beforeControls).toBe(true);
+    await expect(zone.locator(".thumbs")).toHaveCSS("height", "176px");
+  });
 });
 
 test("uses generic uploads and per-zone items with content-only metadata", async ({ page }) => {
@@ -951,6 +974,25 @@ test("préserve le focus et l’éditeur pendant les rerendus du layout tab", as
   const thumbnail = defaultZone.locator(".thumb-wrap").nth(0);
   await thumbnail.click();
   await expect(thumbnail).toBeFocused();
+});
+
+test("l'index reste en place pendant la sélection en colonnes TAB", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await addMasonryTabZones(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#status-text")).toHaveText("online");
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  await page.locator('.tab-zone-link[data-zone="default"]').click();
+  await page.locator('.tab-zone-link[data-zone="secondary"]').click({ modifiers: ["Control"] });
+  await page.locator('.tab-zone-link[data-zone="tab-0"]').click({ modifiers: ["Control"] });
+  const zone = page.locator('.tab-zone-main .zone[data-zone="default"]');
+  const index = zone.locator(".history-index");
+  const before = await index.boundingBox();
+  await zone.locator(".thumb-wrap").nth(1).click();
+  await expect(zone.locator('.latest[data-item-id="default-history-item"]')).toBeVisible();
+  const after = await index.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
 });
 
 test("migre la zone active historique vers les zones ouvertes", async ({ page }) => {
@@ -2321,6 +2363,76 @@ test("rafraîchit le badge NEW dans la liste des zones TAB", async ({ page }) =>
   await expect(thumbnail.locator(".new-badge")).toHaveCount(1);
   await thumbnail.click();
   await expect(defaultLink.locator(".zone-new-badge")).toHaveCount(0);
+});
+
+test("marque, retrouve globalement et démarque des objets", async ({ page }) => {
+  await uploadNamedItem(page, "default", "marked-one.txt", "one");
+  await uploadNamedItem(page, "secondary", "marked-two.txt", "two");
+  await openApp(page);
+  const first = page.locator('.zone[data-zone="default"]');
+  const second = page.locator('.zone[data-zone="secondary"]');
+  await first.locator(".mark-btn").click();
+  await expect(first.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+  await second.locator(".mark-btn").click();
+  await expect(second.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("#status-text")).toHaveText("online");
+  await expect(first.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+  await page.locator('.group-tab[data-group="Secondary"]').click();
+  await expect(first).toHaveCount(0);
+  await page.getByRole("button", { name: "Marked items" }).click();
+  const dialog = page.locator("#marked-dialog");
+  await expect(dialog.locator('input[type="checkbox"]:checked')).toHaveCount(2);
+  await dialog.getByRole("button", { name: "Unmark selected" }).click();
+  await expect(dialog.locator('input[type="checkbox"]')).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.locator('.group-tab[data-group="All"]').click();
+  await expect(page.locator(".thumb-wrap .mark-indicator")).toHaveCount(0);
+});
+
+test("les changements de marque distants ne créent pas de NEW", async ({ page }) => {
+  await uploadNamedItem(page, "default", "agent.txt", "agent");
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  const response = await page.request.patch("/api/zones/default/items/agent.txt/mark", {
+    data: { marked: true },
+  });
+  expect(response.status()).toBe(200);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+  await expect(zone.locator(".new-badge")).toHaveCount(0);
+  await expect(zone.locator(".thumb-wrap")).toHaveAttribute("aria-label", "Select agent.txt, marked");
+});
+
+test("un rafraîchissement différé ne rétablit pas un ancien commentaire", async ({ page }) => {
+  await uploadNamedItem(page, "default", "comment.txt", "content");
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  await zone.getByRole("button", { name: "Comment for comment.txt" }).click();
+  const input = zone.getByRole("textbox", { name: "Comment for comment.txt" });
+  await input.fill("new note");
+  const poll = page.waitForResponse(response => response.url().endsWith("/api/zones?schema=items"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await poll;
+  await page.waitForTimeout(100);
+  await input.press("Control+Enter");
+  await expect(zone.locator(".comment-text")).toHaveText("new note");
+  await page.waitForTimeout(100);
+  await expect(zone.locator(".comment-text")).toHaveText("new note");
+});
+
+test("marque toute une sélection mixte puis la démarque", async ({ page }) => {
+  await uploadNamedItem(page, "default", "one.txt", "one");
+  await uploadNamedItem(page, "default", "two.txt", "two");
+  await page.request.patch("/api/zones/default/items/one.txt/mark", { data: { marked: true } });
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  await zone.locator('.thumb-wrap[data-item-id="one.txt"]').click();
+  await zone.locator('.thumb-wrap[data-item-id="two.txt"]').click({ modifiers: ["Control"] });
+  await zone.getByRole("button", { name: "Mark 2 selected files" }).click();
+  await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(2);
+  await zone.getByRole("button", { name: "Unmark 2 selected files" }).click();
+  await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(0);
 });
 
 test("supprime une image depuis la carte", async ({ page }) => {  await openApp(page);

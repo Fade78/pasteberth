@@ -106,7 +106,7 @@ window.fetch=async function(url,options={}) {
    if(old&&form.get('replace')!=='1')return error('replacement_required','Existing demo file',428);
    if(totalSize()-(old?files.get(key(z.id,filename)).blob.size:0)+file.size>totalLimit)return error('too_large','Local demo limit: 32 MiB of files in total',413);
   if(old)remove(z,filename);
-  const item=attach(z,{id:filename,filename,created_at:new Date().toISOString(),changed_at:null,size:file.size,kind,mime,format,width,height,comment:'',creation_method:form.get('creation_method')||'web_mouse_drop',replaced:!!old},new Blob([bytes],{type:mime}));
+   const item=attach(z,{id:filename,filename,created_at:new Date().toISOString(),changed_at:null,size:file.size,kind,mime,format,width,height,comment:'',marked:!!old?.marked,creation_method:form.get('creation_method')||'web_mouse_drop',replaced:!!old},new Blob([bytes],{type:mime}));
   z.items.unshift(item);const deleted=[];while(z.items.length>z.retain){const n=z.items.at(-1).filename;remove(z,n);deleted.push(n);}refreshCounts();
   return json({...item,retention_deleted:deleted},201);
  }
@@ -122,6 +122,11 @@ window.fetch=async function(url,options={}) {
  if(method==='PATCH' && tail.endsWith('/comment')){
   const name=tail.slice(0,-8),item=z.items.find(i=>i.filename===name);if(!item)return error('unknown_item','Unknown file',404);
   item.comment=String(JSON.parse(options.body).comment||'').slice(0,1000);return json(item);
+ }
+ if(method==='PATCH' && tail.endsWith('/mark')){
+  const name=tail.slice(0,-5),item=z.items.find(i=>i.filename===name);if(!item)return error('unknown_item','Unknown file',404);
+  const body=JSON.parse(options.body);if(typeof body.marked!=='boolean')return error('invalid_request','Invalid mark');
+  item.marked=body.marked;return json(item);
  }
  if(method==='DELETE'){return remove(z,tail)?json({deleted:tail}):error('unknown_item','Unknown file',404);}
  return error('invalid_request','Unsupported operation in this local demo',400);

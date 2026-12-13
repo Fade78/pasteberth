@@ -1,18 +1,18 @@
 {
   "site_version": "2.1",
-  "runtime_version": "2.1.34",
-  "source_commit": "163d862b5861530c49ebf5bbfd36587f55815241",
+  "runtime_version": "2.1.35",
+  "source_commit": "0960d47610623250e9482cca8e7734e426641466",
   "note": "Commit is context; file hashes pin the actual working-tree bytes.",
   "frontend": [
     {
       "file": "assets/product/app.js",
       "source": "PasteBerth/runtime/static/app.js",
-      "sha256": "af821502d1e597839866505cd2b10dc0263a21949e37523d9f26e790f6527063"
+      "sha256": "c188ebe7dede5b70baa42cdd3c2dabbda186ef7e09112a44d34a8c031554605c"
     },
     {
       "file": "assets/product/style.css",
       "source": "PasteBerth/runtime/static/style.css",
-      "sha256": "b05c230cfa6a3a7b0a13230ebbb84fcd6679dd5e2275c96433a72b688d2313e5"
+      "sha256": "036970af8be08ba32940e9c7d02969335069954a0c1b11bb5a485acde8ffcb03"
     },
     {
       "file": "assets/product/favicon.svg",
@@ -22,7 +22,7 @@
     {
       "file": "assets/product/index.template.html",
       "source": "PasteBerth/runtime/templates/index.html",
-      "sha256": "8f399d8d996a72397adf14d0b473b46163ff555ed193f8a13bec8cb514794b2e"
+      "sha256": "acff8aa1a9dff1c6df6f10c29a2c630389079c5b8f1977f7e8bd06247d5f5bca"
     }
   ]
 }

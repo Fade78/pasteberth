@@ -332,6 +332,18 @@ class TokenHTTPTest(unittest.TestCase):
         self.assertEqual(status, 200, response)
         self.assertEqual(json_of(response), {"updated": True})
 
+        for token, expected in ((read_token, 403), (write_token, 200)):
+            status, _, response = self.req(
+                "PATCH",
+                "/api/zones/default/items/known.txt/mark",
+                body=b'{"marked":true}',
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                cookie="",
+            )
+            self.assertEqual(status, expected, response)
+            if expected == 200:
+                self.assertEqual(json_of(response), {"updated": True})
+
         body, content_type = build_multipart(
             filename="known.txt",
             data=b"new",

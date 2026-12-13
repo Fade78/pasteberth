@@ -133,16 +133,19 @@ Start with [project zones](docs/recipes/project-zones.md), or follow
 
 ## Quick Start
 
-The documented runtime is **2.1.34**, officially supported on **Linux** with
+The documented runtime is **2.1.35**, officially supported on **Linux** with
 **Python 3.11+** and a supported local filesystem. It has no third-party Python
 runtime dependency.
 
-The `2.1.34` interface updates new-file badges in tab layouts during polling.
-It also leaves open menus and form controls alone, then applies pending data
-updates when the interaction ends. Generic item routes and conditional downloads,
-streamed downloads, archive budgets, discovery optimizations, and dates
-alongside the time for items older than 24 elapsed hours in the selected-item
-panel were shipped in `2.1.22`; see the
+The `2.1.35` interface supports persistent shared marks on managed items and
+keeps the content index above the item controls at a fixed height. Marks do not
+protect items from retention. Older versions can reject marked sidecars; see
+the [storage reference](docs/reference/storage.md#filesystem-layout-and-data-ownership).
+The 2.1.34 interface also updates new-file badges during polling and defers
+updates while menus and form controls are in use. Generic item routes and
+conditional downloads, streamed downloads, archive budgets, discovery
+optimizations, and dates alongside the time for items older than 24 elapsed
+hours in the selected-item panel were shipped in `2.1.22`; see the
 [changelog](CHANGELOG.md#2122---2026-09-11).
 
 For an instance already installed, go straight to
@@ -153,7 +156,7 @@ memory adapter, not production authentication or storage.
 For a first local runtime trial:
 
 ```sh
-git clone --branch v2.1.34 --depth 1 https://github.com/Fade78/pasteberth.git
+git clone --branch v2.1.35 --depth 1 https://github.com/Fade78/pasteberth.git
 cd pasteberth
 ./PasteBerth/pasteberth
 ```
@@ -179,7 +182,7 @@ directory is independent of the documentation and development tooling.
 - **Retention, not archiving:** history covers currently managed files; a stable filename is not versioning or permanent retention.
 - **Clipboard limits:** supported content can be copied; normal HTML copying is sanitized, but explicit raw-HTML copying and downloads preserve original content.
 
-| Area | 2.1.34 support |
+| Area | 2.1.35 support |
 |---|---|
 | Server | Linux, Python 3.11 or newer |
 | Storage | Local filesystem with required backend capabilities |

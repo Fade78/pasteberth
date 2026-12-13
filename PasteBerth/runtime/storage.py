@@ -16,7 +16,7 @@ import unicodedata
 from abc import ABC, abstractmethod
 from contextvars import ContextVar
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
@@ -63,7 +63,7 @@ _META_KEYS_WITH_SHA256 = _META_KEYS | {"sha256"}
 _META_KEYS_NEW_WITH_SHA256 = _META_KEYS_NEW | {"sha256"}
 _META_KEYS_WITH_COMMENT_SHA256 = _META_KEYS_WITH_COMMENT | {"sha256"}
 _META_KEYS_NEW_WITH_COMMENT_SHA256 = _META_KEYS_NEW_WITH_COMMENT | {"sha256"}
-_META_OPTIONAL_KEYS = {"kind", "mime", "comment", "sha256", "creation_method", "replaced"}
+_META_OPTIONAL_KEYS = {"kind", "mime", "comment", "sha256", "creation_method", "replaced", "marked"}
 _MIME_RE = re.compile(r"^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _TEXT_MIMES = {"application/json", "application/xml", "application/x-yaml"}
@@ -326,6 +326,7 @@ class StoredItem:
     sha256: str | None = None
     creation_method: str | None = None
     replaced: bool = False
+    marked: bool = False
 
     @property
     def etag(self) -> str | None:
@@ -416,6 +417,7 @@ class Destination(ABC):
         comment: str = "",
         created_at: datetime | None = None,
         replaced: bool | None = None,
+        marked: bool = False,
     ) -> StoredItem: ...
 
     @abstractmethod
@@ -439,6 +441,9 @@ class Destination(ABC):
 
     @abstractmethod
     def update_comment(self, filename: str, comment: str) -> StoredItem: ...
+
+    @abstractmethod
+    def update_mark(self, filename: str, marked: bool) -> StoredItem: ...
 
     @abstractmethod
     def read(self, filename: str) -> bytes: ...
@@ -2872,6 +2877,9 @@ class LocalDestination(Destination):
         replaced = raw.get("replaced", False)
         if not isinstance(replaced, bool):
             raise ValueError("invalid replacement flag")
+        marked = raw.get("marked", False)
+        if not isinstance(marked, bool):
+            raise ValueError("invalid mark")
         return StoredItem(
             filename,
             created_at,
@@ -2885,6 +2893,7 @@ class LocalDestination(Destination):
             sha256=sha256,
             creation_method=creation_method,
             replaced=replaced,
+            marked=marked,
         )
 
     def _require_owned(
@@ -3224,7 +3233,10 @@ class LocalDestination(Destination):
         creation_method: str | None = None,
         replaced: bool = False,
         created_at: datetime | None = None,
+        marked: bool = False,
     ) -> tuple[StoredItem, dict]:
+        if not isinstance(marked, bool):
+            raise ValueError("mark must be a boolean")
         created_at = created_at or datetime.now(timezone.utc)
         if sha256 is None:
             sha256 = hashlib.sha256(data).hexdigest()
@@ -3245,6 +3257,7 @@ class LocalDestination(Destination):
             sha256=sha256,
             creation_method=creation_method,
             replaced=replaced,
+            marked=marked,
         )
         meta = {
             "filename": filename,
@@ -3261,6 +3274,8 @@ class LocalDestination(Destination):
         if creation_method is not None:
             meta["creation_method"] = creation_method
             meta["replaced"] = replaced
+        if marked:
+            meta["marked"] = True
         return stored, meta
 
     def _register_named(
@@ -3301,6 +3316,7 @@ class LocalDestination(Destination):
 
             meta_identity = self._entry_identity(directory_fd, meta_name)
             comment = ""
+            marked = False
             if meta_identity is not None:
                 try:
                     raw = self._read_meta(directory_fd, meta_name)
@@ -3313,12 +3329,16 @@ class LocalDestination(Destination):
                         max_length=self.limits.max_comment_length,
                         max_bytes=self.limits.max_comment_bytes,
                     )
+                    marked = raw.get("marked", False)
+                    if not isinstance(marked, bool):
+                        raise ValueError("invalid mark")
                 except StorageConflictError:
                     raise
                 except (DestinationError, OSError, TypeError, ValueError, KeyError):
                     # Registration repairs an unreadable or stale sidecar from
                     # the current data file instead of treating it as a blocker.
                     comment = ""
+                    marked = False
 
             stored, meta = self._stored_item_and_meta(
                 data,
@@ -3327,6 +3347,7 @@ class LocalDestination(Destination):
                 sha256,
                 comment=comment,
                 creation_method=creation_method,
+                marked=marked,
             )
             if meta_identity is None:
                 self._write_meta_atomic(directory_fd, meta)
@@ -3376,6 +3397,7 @@ class LocalDestination(Destination):
         comment: str = "",
         created_at: datetime | None = None,
         replaced: bool | None = None,
+        marked: bool = False,
     ) -> StoredItem:
         meta_name = self._meta_name(filename)
         if filename in self._active_transaction_names(directory_fd):
@@ -3414,6 +3436,10 @@ class LocalDestination(Destination):
                 ) from exc
             try:
                 target_identity = owned_file.identity
+                raw = self._read_meta(directory_fd, meta_name)
+                if self._entry_identity(directory_fd, meta_name) != meta_identity:
+                    raise StorageConflictError(f"sidecar changed during operation: {filename!r}")
+                marked = marked or self._validated_item(raw, filename, owned_file.size).marked
             finally:
                 owned_file.close()
             if not allow_replace:
@@ -3430,6 +3456,7 @@ class LocalDestination(Destination):
             creation_method=creation_method,
             replaced=target_exists if replaced is None else replaced,
             created_at=created_at,
+            marked=marked,
         )
         data_temp = self._write_data_temp(directory_fd, data)
         data_temp_identity = self._entry_identity(directory_fd, data_temp)
@@ -3738,7 +3765,10 @@ class LocalDestination(Destination):
         comment: str = "",
         created_at: datetime | None = None,
         replaced: bool | None = None,
+        marked: bool = False,
     ) -> StoredItem:
+        if not isinstance(marked, bool):
+            raise ValueError("mark must be a boolean")
         self._ensure_dir()
         if filename is not None:
             if not self._new_filename(filename):
@@ -3756,6 +3786,7 @@ class LocalDestination(Destination):
                     comment=comment,
                     created_at=created_at,
                     replaced=replaced,
+                    marked=marked,
                 )
         ext = info.ext
         last_exc: Exception | None = None
@@ -3774,6 +3805,7 @@ class LocalDestination(Destination):
                         comment=comment,
                         created_at=created_at,
                         replaced=replaced,
+                        marked=marked,
                     )
                 except (StorageConflictError, ReplacementRequiredError) as exc:
                     # Generated names are retried on any occupied entry, just
@@ -3850,6 +3882,7 @@ class LocalDestination(Destination):
             comment=item.comment,
             created_at=item.created_at,
             replaced=item.replaced if replaced is None else replaced,
+            marked=item.marked,
         )
 
     def _blocked_read_targets(
@@ -4170,6 +4203,7 @@ class LocalDestination(Destination):
                     sha256=item.sha256,
                     creation_method=item.creation_method,
                     replaced=item.replaced,
+                    marked=item.marked,
                 )
             except BaseException:
                 if not commit_published:
@@ -4189,13 +4223,22 @@ class LocalDestination(Destination):
 
     def update_comment(self, filename: str, comment: str) -> StoredItem:
         """Replace only a managed item's sidecar comment atomically."""
-        if not self._valid_filename(filename):
-            raise DestinationError(f"invalid filename: {filename!r}")
         comment = validate_comment(
             comment,
             max_length=self.limits.max_comment_length,
             max_bytes=self.limits.max_comment_bytes,
         )
+        return self._update_item_metadata(filename, comment=comment)
+
+    def update_mark(self, filename: str, marked: bool) -> StoredItem:
+        """Set a managed item's mark without modifying its content."""
+        if not isinstance(marked, bool):
+            raise ValueError("mark must be a boolean")
+        return self._update_item_metadata(filename, marked=marked)
+
+    def _update_item_metadata(self, filename: str, **changes: Any) -> StoredItem:
+        if not self._valid_filename(filename):
+            raise DestinationError(f"invalid filename: {filename!r}")
         with self._directory_fd() as directory_fd:
             if filename in self._active_transaction_names(directory_fd):
                 raise StorageConflictError(
@@ -4219,7 +4262,9 @@ class LocalDestination(Destination):
                 raise StorageConflictError(f"file changed during operation: {filename!r}")
 
             updated_meta = dict(raw)
-            updated_meta["comment"] = comment
+            updated_meta.update(changes)
+            if changes.get("marked") is False:
+                updated_meta.pop("marked", None)
             temp_name = self._write_meta_temp(directory_fd, updated_meta)
             temp_identity = self._entry_identity(directory_fd, temp_name)
             if temp_identity is None:
@@ -4245,20 +4290,7 @@ class LocalDestination(Destination):
                         self._remove_expected(directory_fd, temp_name, temp_identity)
                     except (DestinationError, OSError):
                         pass
-            return StoredItem(
-                filename,
-                item.created_at,
-                item.width,
-                item.height,
-                item.size,
-                item.fmt,
-                item.kind,
-                item.mime,
-                comment,
-                sha256=item.sha256,
-                creation_method=item.creation_method,
-                replaced=item.replaced,
-            )
+            return replace(item, **changes)
 
     def delete(self, filename: str, *, allow_stale_sidecar: bool = False) -> None:
         with self._directory_fd() as directory_fd:

@@ -83,6 +83,7 @@ _ROUTES: tuple[tuple[str, re.Pattern, str], ...] = tuple(
         ("GET", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}/content$", "h_preview"),
         ("HEAD", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}/content$", "h_preview"),
         ("PATCH", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}/comment$", "h_zone_comment"),
+        ("PATCH", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}/mark$", "h_zone_mark"),
         ("DELETE", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}$", "h_zone_delete"),
         ("POST", rf"^/api/zones/{_ZONE_RE}/items/batch-delete$", "h_zone_delete_batch"),
         ("POST", rf"^/api/zones/{_ZONE_RE}/items/archive$", "h_zone_archive"),
@@ -2312,6 +2313,45 @@ def make_handler(
                     code="comment_failed",
                     message="comment failed",
                 )
+                return
+            principal = self._principal()
+            if principal.kind == "token" and not zone_access[0] & PERMISSION_LIST:
+                self._json(200, {"updated": True})
+                return
+            self._json(200, item)
+
+        def _h_zone_mark(self, zid: str, filename: str) -> None:
+            zone_access = self._zone_permissions(zid, PERMISSION_WRITE)
+            if zone_access is None:
+                return
+            ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if ctype != "application/json":
+                self._error(415, "unsupported_media_type", "Content-Type must be application/json")
+                return
+            try:
+                body, _ = self._read_body(max_bytes=cfg.limits.max_comment_body_bytes)
+            except BodyTooLarge:
+                self.close_connection = True
+                self._error(413, "too_large", "mark request is too large")
+                return
+            try:
+                payload = json.loads(
+                    body.decode("utf-8"), object_pairs_hook=_json_object_without_duplicates
+                )
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
+                self._error(400, "invalid_request", "mark request must contain valid JSON")
+                return
+            if (
+                not isinstance(payload, dict)
+                or set(payload) != {"marked"}
+                or not isinstance(payload["marked"], bool)
+            ):
+                self._error(400, "invalid_request", "mark request must contain only boolean 'marked'")
+                return
+            try:
+                item = service.update_mark(zid, filename, payload["marked"])
+            except ServiceError as exc:
+                self._write_service_error(zone_access, exc, code="mark_failed", message="mark failed")
                 return
             principal = self._principal()
             if principal.kind == "token" and not zone_access[0] & PERMISSION_LIST:

@@ -499,6 +499,7 @@ code, kbd {
 /* ----------------------------------------------------------- latest image */
 
 .latest {
+  position: relative;
   display: flex;
   gap: 12px;
   align-items: stretch;
@@ -509,6 +510,8 @@ code, kbd {
 }
 
 .thumb-big {
+  min-width: 24px;
+  min-height: 24px;
   max-width: 42%;
   max-height: 190px;
   object-fit: contain;
@@ -1033,7 +1036,9 @@ dialog.access-dialog:not([open]) { display: none; }
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  height: 176px;
   max-height: 176px;
+  flex: none;
   overflow-y: auto;
   align-content: flex-start;
   overscroll-behavior: contain;
@@ -1044,7 +1049,6 @@ dialog.access-dialog:not([open]) { display: none; }
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: auto;
 }
 
 .index-title {
@@ -1072,6 +1076,30 @@ dialog.access-dialog:not([open]) { display: none; }
   top: 4px;
   right: 4px;
   pointer-events: none;
+}
+
+.mark-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ad3b00;
+  box-shadow: 0 0 0 1px #111;
+  pointer-events: none;
+}
+
+#marked-list {
+  max-height: 50vh;
+  overflow: auto;
+}
+#marked-list label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.4rem;
 }
 
 .thumb-wrap:hover { border-color: var(--halo); }
@@ -1363,7 +1391,7 @@ kbd {
   .latest-actions { gap: 4px; }
   .latest-actions button { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
   .meta .dims { font-size: 0.68rem; }
-  .thumbs { gap: 4px; max-height: 132px; }
+  .thumbs { gap: 4px; height: 132px; max-height: 132px; }
   .thumb { width: 44px; height: 44px; }
   .thumb-content { width: 44px; height: 44px; }
   .pv-actions { flex: 1 1 100%; }
@@ -1385,10 +1413,11 @@ kbd {
 <header class="topbar">
   <h1 class="brand">
     <img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgICAgdmlld0JveD0iMCAwIDUxMiA1MTIiCiAgICAgcm9sZT0iaW1nIgogICAgIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+UGFzdGViZXJ0aDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPgogICAgQSBibHVlIGNsaXBib2FyZCBjb250YWluaW5nIHR3byBjb2xvcmVkIHpvbmVzIHdpdGggYmlkaXJlY3Rpb25hbCBhcnJvd3MsCiAgICByZXByZXNlbnRpbmcgYSBicmlkZ2UgYmV0d2VlbiBicm93c2VyIGFuZCBmaWxlc3lzdGVtIGNsaWVudHMuCiAgPC9kZXNjPgoKICA8ZyBmaWxsPSJub25lIgogICAgIHN0cm9rZT0iIzRkYTNmZiIKICAgICBzdHJva2Utd2lkdGg9IjI2IgogICAgIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICAgICBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0xNTAgMTE4CiAgICAgICAgICAgICBIMTA4CiAgICAgICAgICAgICBDODQgMTE4IDcwIDEzNCA3MCAxNTgKICAgICAgICAgICAgIFY0MDQKICAgICAgICAgICAgIEM3MCA0MjggODYgNDQ0IDExMCA0NDQKICAgICAgICAgICAgIEgzMjYKICAgICAgICAgICAgIEMzNTAgNDQ0IDM2NiA0MjggMzY2IDQwNAogICAgICAgICAgICAgVjM2MCIgLz4KICAgIDxwYXRoIGQ9Ik0zNjYgMjgyIFYyNTQiIC8+CiAgICA8cGF0aCBkPSJNMzY2IDE3NiBWMTU4CiAgICAgICAgICAgICBDMzY2IDEzNCAzNTAgMTE4IDMyNiAxMTgKICAgICAgICAgICAgIEgyODYiIC8+CiAgICA8cGF0aCBkPSJNMTUyIDExOAogICAgICAgICAgICAgVjkyCiAgICAgICAgICAgICBDMTUyIDYyIDE3NCA0MiAyMDQgNDIKICAgICAgICAgICAgIEgyMzIKICAgICAgICAgICAgIEMyNjIgNDIgMjg0IDYyIDI4NCA5MgogICAgICAgICAgICAgVjExOCIgLz4KICAgIDxwYXRoIGQ9Ik0xNTIgMTE4IEgyODQiIC8+CiAgPC9nPgoKICA8cmVjdCB4PSIxMDYiIHk9IjE3NCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjYzMzZDYwIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMjAzIEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y4ZGNlNCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAyMzIgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjhkY2U0IiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNMzE4IDIxNyBINDIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNjMzNkNjAiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNNDEwIDE3OCBMNDU2IDIxNyBMNDEwIDI1NiBaIiBmaWxsPSIjYzMzZDYwIiAvPgoKICA8cmVjdCB4PSIxMDYiIHk9IjI4NiIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjMzZjOThiIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMzE1IEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RkZjhlZCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAzNDQgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZGRmOGVkIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNNDU2IDMyOSBIMzUyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNmM5OGIiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNMzYyIDI5MCBMMzE4IDMyOSBMMzYyIDM2OCBaIiBmaWxsPSIjMzZjOThiIiAvPgo8L3N2Zz4K" alt="" aria-hidden="true">
-    Pasteberth <span class="brand-version">v2.1.34</span>
+    Pasteberth <span class="brand-version">v2.1.35</span>
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
+    <button id="marked-button" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="marked-dialog">Marked items</button>
     <button id="access-button" class="ghost-btn" type="button" hidden aria-haspopup="dialog" aria-controls="access-dialog">Access</button>
     <form id="logout-form" action="/logout" method="post" hidden>
       <button class="ghost-btn" type="submit">Log out</button>
@@ -1406,6 +1435,18 @@ kbd {
 
 <div id="toast" class="toast" role="status" hidden></div>
 <input id="file-picker" type="file" multiple hidden>
+
+<div id="marked-backdrop" class="dialog-fallback-backdrop" hidden></div>
+<dialog id="marked-dialog" class="access-dialog" aria-labelledby="marked-title">
+  <div class="access-head">
+    <h2 id="marked-title">Marked items</h2>
+    <button id="marked-close" class="ghost-btn" type="button" autofocus>Close</button>
+  </div>
+  <p>Select marked items from accessible zones, then unmark the selection.</p>
+  <div id="marked-list"></div>
+  <button id="marked-unmark" type="button">Unmark selected</button>
+  <p id="marked-status" role="status"></p>
+</dialog>
 
 <div id="pv-backdrop" class="dialog-fallback-backdrop" hidden></div>
 <dialog id="pv" aria-label="Preview" aria-modal="true">
@@ -1591,7 +1632,7 @@ window.fetch=async function(url,options={}) {
    if(old&&form.get('replace')!=='1')return error('replacement_required','Existing demo file',428);
    if(totalSize()-(old?files.get(key(z.id,filename)).blob.size:0)+file.size>totalLimit)return error('too_large','Local demo limit: 32 MiB of files in total',413);
   if(old)remove(z,filename);
-  const item=attach(z,{id:filename,filename,created_at:new Date().toISOString(),changed_at:null,size:file.size,kind,mime,format,width,height,comment:'',creation_method:form.get('creation_method')||'web_mouse_drop',replaced:!!old},new Blob([bytes],{type:mime}));
+   const item=attach(z,{id:filename,filename,created_at:new Date().toISOString(),changed_at:null,size:file.size,kind,mime,format,width,height,comment:'',marked:!!old?.marked,creation_method:form.get('creation_method')||'web_mouse_drop',replaced:!!old},new Blob([bytes],{type:mime}));
   z.items.unshift(item);const deleted=[];while(z.items.length>z.retain){const n=z.items.at(-1).filename;remove(z,n);deleted.push(n);}refreshCounts();
   return json({...item,retention_deleted:deleted},201);
  }
@@ -1607,6 +1648,11 @@ window.fetch=async function(url,options={}) {
  if(method==='PATCH' && tail.endsWith('/comment')){
   const name=tail.slice(0,-8),item=z.items.find(i=>i.filename===name);if(!item)return error('unknown_item','Unknown file',404);
   item.comment=String(JSON.parse(options.body).comment||'').slice(0,1000);return json(item);
+ }
+ if(method==='PATCH' && tail.endsWith('/mark')){
+  const name=tail.slice(0,-5),item=z.items.find(i=>i.filename===name);if(!item)return error('unknown_item','Unknown file',404);
+  const body=JSON.parse(options.body);if(typeof body.marked!=='boolean')return error('invalid_request','Invalid mark');
+  item.marked=body.marked;return json(item);
  }
  if(method==='DELETE'){return remove(z,tail)?json({deleted:tail}):error('unknown_item','Unknown file',404);}
  return error('invalid_request','Unsupported operation in this local demo',400);
@@ -1726,6 +1772,12 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   const statusEl = document.getElementById("status");
   const statusText = document.getElementById("status-text");
   const accessButton = document.getElementById("access-button");
+  const markedButton = document.getElementById("marked-button");
+  const markedDialog = document.getElementById("marked-dialog");
+  const markedBackdrop = document.getElementById("marked-backdrop");
+  const markedList = document.getElementById("marked-list");
+  const markedUnmark = document.getElementById("marked-unmark");
+  const markedStatus = document.getElementById("marked-status");
   const logoutForm = document.getElementById("logout-form");
   const toastEl = document.getElementById("toast");
   const pvToastEl = document.getElementById("pv-toast");
@@ -3085,6 +3137,101 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     return zone.items.filter(item => selected.has(item.id));
   }
 
+  async function setMarks(entries, marked) {
+    let failed = 0;
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
+    for (const { zoneId, itemId } of entries) {
+      try {
+        const updated = await api(
+          `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
+          { method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ marked }) },
+        );
+        const zone = state.zones.find(candidate => candidate.id === zoneId);
+        const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
+        if (index >= 0) zone.items[index] = updated;
+      } catch (_) {
+        failed += 1;
+      }
+    }
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
+    for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
+    toast(failed ? `${failed} mark update${failed === 1 ? "" : "s"} failed` : "Marks updated",
+      failed ? "error" : "info");
+    return failed;
+  }
+
+  function renderMarkButton(zone, items) {
+    const marked = items.every(item => item.marked === true);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mark-btn";
+    button.textContent = marked ? "Unmark" : "Mark";
+    button.setAttribute("aria-label", `${marked ? "Unmark" : "Mark"} ${items.length} selected files`);
+    button.setAttribute("aria-pressed", String(marked));
+    button.disabled = zone.busy || state.batchBusyZoneIds.has(zone.id);
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      button.disabled = true;
+      await setMarks(items.map(item => ({ zoneId: zone.id, itemId: item.id })), !marked);
+    });
+    return button;
+  }
+
+  function createMarkIndicator() {
+    const marker = document.createElement("span");
+    marker.className = "mark-indicator";
+    marker.setAttribute("aria-hidden", "true");
+    return marker;
+  }
+
+  function populateMarkedList() {
+    markedList.replaceChildren();
+    for (const zone of state.zones) {
+      for (const item of zone.items.filter(candidate => candidate.marked)) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = true;
+        input.dataset.zone = zone.id;
+        input.dataset.itemId = item.id;
+        const text = document.createElement("span");
+        text.textContent = `${zone.label}: ${item.filename}${zone.busy ? " (zone busy)" : ""}`;
+        label.append(input, text);
+        markedList.appendChild(label);
+      }
+    }
+    markedStatus.textContent = state.zones.some(zone => zone.busy)
+      ? "Some zones are busy; their displayed contents may be out of date."
+      : "";
+    markedUnmark.disabled = markedList.querySelectorAll("input").length === 0;
+  }
+
+  function closeMarkedDialog() {
+    if (closeDialog(markedDialog)) return;
+    restoreDialogInvoker(markedDialog);
+  }
+
+  markedButton.addEventListener("click", () => {
+    populateMarkedList();
+    openDialog(markedDialog, markedButton);
+  });
+  document.getElementById("marked-close").addEventListener("click", closeMarkedDialog);
+  markedBackdrop.addEventListener("click", closeMarkedDialog);
+  markedDialog.addEventListener("close", () => restoreDialogInvoker(markedDialog));
+  markedUnmark.addEventListener("click", async () => {
+    const entries = [...markedList.querySelectorAll("input:checked")].map(input => ({
+      zoneId: input.dataset.zone, itemId: input.dataset.itemId,
+    }));
+    if (!entries.length) return;
+    markedUnmark.disabled = true;
+    const failures = await setMarks(entries, false);
+    populateMarkedList();
+    if (failures) markedStatus.textContent = `${failures} mark updates failed; review and retry.`;
+  });
+
   function selectHistoryItem(zone, itemId, event) {
     const ids = zone.items.map(item => item.id);
     const itemIndex = ids.indexOf(itemId);
@@ -3426,7 +3573,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       state.selectionAnchorByZone[zone.id] = null;
       rerenderZone(zone.id);
     });
-    actions.append(renderTransferControls(zone, items), clear);
+    actions.append(renderMarkButton(zone, items), renderTransferControls(zone, items), clear);
     const busy = zone.busy || state.batchBusyZoneIds.has(zone.id);
     if (items.length > 1) {
       for (const control of actions.querySelectorAll(".copy-btn, .download-btn, .delete-btn")) {
@@ -3576,8 +3723,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     } else {
       const selected = selectedItem(zone);
       const selectedItemsInZone = selectedItems(zone);
-      el.appendChild(renderLatest(zone, selected, selectedItemsInZone));
       el.appendChild(renderThumbs(zone.id, zone.items, selected.id, selectedItemIds(zone.id)));
+      el.appendChild(renderLatest(zone, selected, selectedItemsInZone));
     }
     return el;
   }
@@ -3655,6 +3802,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   function saveComment(zoneId, itemId, comment, form) {
     const submit = form.querySelector("button[type='submit']");
     if (submit) submit.disabled = true;
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
     return api(
       `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/comment`,
       {
@@ -3663,6 +3812,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
         body: JSON.stringify({ comment }),
       },
     ).then(updated => {
+      refreshGeneration += 1;
+      if (activeRefreshController) activeRefreshController.abort();
       const zone = state.zones.find(item => item.id === zoneId);
       const index = zone ? zone.items.findIndex(item => item.id === itemId) : -1;
       if (zone && index >= 0) zone.items[index] = Object.assign({}, zone.items[index], updated);
@@ -3831,12 +3982,13 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     actions.append(btn, copyStatus);
     applyCopyFeedback(btn, copyFeedbackFor(zoneId, item.id));
     if (item.kind !== "binary") actions.append(imageCopy);
-    actions.append(download, clear);
+    actions.append(download, clear, renderMarkButton(zone, [item]));
     if (zoom) actions.append(zoom);
     actions.append(renderCommentControl(zoneId, item));
     actions.append(del);
     actions.append(renderTransferControls(zone, [item]));
     right.appendChild(actions);
+    if (item.marked) card.appendChild(createMarkIndicator());
     if (item.kind === "image") {
       const img = document.createElement("img");
       img.className = "thumb-big";
@@ -3901,7 +4053,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       wrap.setAttribute("aria-pressed", String(selectedIds.has(item.id)));
       wrap.setAttribute(
         "aria-label",
-        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}`,
+        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}${item.marked ? ", marked" : ""}`,
       );
       wrap.title = itemDetails(zoneId, item);
       wrap.dataset.itemId = item.id;
@@ -3920,6 +4072,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
         wrap.appendChild(label);
       }
       if (isNewItem(zoneId, item.id)) wrap.appendChild(createNewBadge());
+      if (item.marked) wrap.appendChild(createMarkIndicator());
       row.appendChild(wrap);
     }
     index.append(title, row);
@@ -4707,7 +4860,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   }
 
   function applicationDialogOpen() {
-    return isDialogOpen(pv) || isDialogOpen(replacementDialog) || isDialogOpen(accessDialog);
+    return isDialogOpen(pv) || isDialogOpen(replacementDialog)
+      || isDialogOpen(accessDialog) || isDialogOpen(markedDialog);
   }
 
   function dialogInvokerSelector(candidate) {
@@ -5630,7 +5784,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
     if (typeof dialog.showModal === "function") {
       dialog.classList.remove("dialog-fallback");
       if (backdrop) backdrop.hidden = true;
@@ -5649,7 +5803,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
     if (dialog.classList.contains("dialog-fallback")) {
       dialog.classList.remove("dialog-fallback");
       dialog.removeAttribute("open");
@@ -6051,13 +6205,14 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
   });
 
   document.addEventListener("keydown", (event) => {
-    const fallbackDialog = [pv, replacementDialog, accessDialog]
+    const fallbackDialog = [pv, replacementDialog, accessDialog, markedDialog]
       .find(dialog => dialog.classList.contains("dialog-fallback"));
     if (fallbackDialog) {
       if (event.key === "Escape") {
         event.preventDefault();
         if (fallbackDialog === pv) closePreview();
         else if (fallbackDialog === replacementDialog) closeReplacementPrompt(false);
+        else if (fallbackDialog === markedDialog) closeMarkedDialog();
         else closeAccessPanel();
       } else if (event.key === "Tab") {
         trapFallbackDialog(event, fallbackDialog);

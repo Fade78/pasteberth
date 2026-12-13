@@ -88,6 +88,12 @@
   const statusEl = document.getElementById("status");
   const statusText = document.getElementById("status-text");
   const accessButton = document.getElementById("access-button");
+  const markedButton = document.getElementById("marked-button");
+  const markedDialog = document.getElementById("marked-dialog");
+  const markedBackdrop = document.getElementById("marked-backdrop");
+  const markedList = document.getElementById("marked-list");
+  const markedUnmark = document.getElementById("marked-unmark");
+  const markedStatus = document.getElementById("marked-status");
   const logoutForm = document.getElementById("logout-form");
   const toastEl = document.getElementById("toast");
   const pvToastEl = document.getElementById("pv-toast");
@@ -1447,6 +1453,101 @@
     return zone.items.filter(item => selected.has(item.id));
   }
 
+  async function setMarks(entries, marked) {
+    let failed = 0;
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
+    for (const { zoneId, itemId } of entries) {
+      try {
+        const updated = await api(
+          `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/mark`,
+          { method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ marked }) },
+        );
+        const zone = state.zones.find(candidate => candidate.id === zoneId);
+        const index = zone?.items.findIndex(candidate => candidate.id === itemId) ?? -1;
+        if (index >= 0) zone.items[index] = updated;
+      } catch (_) {
+        failed += 1;
+      }
+    }
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
+    for (const zoneId of new Set(entries.map(entry => entry.zoneId))) rerenderZone(zoneId);
+    toast(failed ? `${failed} mark update${failed === 1 ? "" : "s"} failed` : "Marks updated",
+      failed ? "error" : "info");
+    return failed;
+  }
+
+  function renderMarkButton(zone, items) {
+    const marked = items.every(item => item.marked === true);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mark-btn";
+    button.textContent = marked ? "Unmark" : "Mark";
+    button.setAttribute("aria-label", `${marked ? "Unmark" : "Mark"} ${items.length} selected files`);
+    button.setAttribute("aria-pressed", String(marked));
+    button.disabled = zone.busy || state.batchBusyZoneIds.has(zone.id);
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      button.disabled = true;
+      await setMarks(items.map(item => ({ zoneId: zone.id, itemId: item.id })), !marked);
+    });
+    return button;
+  }
+
+  function createMarkIndicator() {
+    const marker = document.createElement("span");
+    marker.className = "mark-indicator";
+    marker.setAttribute("aria-hidden", "true");
+    return marker;
+  }
+
+  function populateMarkedList() {
+    markedList.replaceChildren();
+    for (const zone of state.zones) {
+      for (const item of zone.items.filter(candidate => candidate.marked)) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = true;
+        input.dataset.zone = zone.id;
+        input.dataset.itemId = item.id;
+        const text = document.createElement("span");
+        text.textContent = `${zone.label}: ${item.filename}${zone.busy ? " (zone busy)" : ""}`;
+        label.append(input, text);
+        markedList.appendChild(label);
+      }
+    }
+    markedStatus.textContent = state.zones.some(zone => zone.busy)
+      ? "Some zones are busy; their displayed contents may be out of date."
+      : "";
+    markedUnmark.disabled = markedList.querySelectorAll("input").length === 0;
+  }
+
+  function closeMarkedDialog() {
+    if (closeDialog(markedDialog)) return;
+    restoreDialogInvoker(markedDialog);
+  }
+
+  markedButton.addEventListener("click", () => {
+    populateMarkedList();
+    openDialog(markedDialog, markedButton);
+  });
+  document.getElementById("marked-close").addEventListener("click", closeMarkedDialog);
+  markedBackdrop.addEventListener("click", closeMarkedDialog);
+  markedDialog.addEventListener("close", () => restoreDialogInvoker(markedDialog));
+  markedUnmark.addEventListener("click", async () => {
+    const entries = [...markedList.querySelectorAll("input:checked")].map(input => ({
+      zoneId: input.dataset.zone, itemId: input.dataset.itemId,
+    }));
+    if (!entries.length) return;
+    markedUnmark.disabled = true;
+    const failures = await setMarks(entries, false);
+    populateMarkedList();
+    if (failures) markedStatus.textContent = `${failures} mark updates failed; review and retry.`;
+  });
+
   function selectHistoryItem(zone, itemId, event) {
     const ids = zone.items.map(item => item.id);
     const itemIndex = ids.indexOf(itemId);
@@ -1788,7 +1889,7 @@
       state.selectionAnchorByZone[zone.id] = null;
       rerenderZone(zone.id);
     });
-    actions.append(renderTransferControls(zone, items), clear);
+    actions.append(renderMarkButton(zone, items), renderTransferControls(zone, items), clear);
     const busy = zone.busy || state.batchBusyZoneIds.has(zone.id);
     if (items.length > 1) {
       for (const control of actions.querySelectorAll(".copy-btn, .download-btn, .delete-btn")) {
@@ -1938,8 +2039,8 @@
     } else {
       const selected = selectedItem(zone);
       const selectedItemsInZone = selectedItems(zone);
-      el.appendChild(renderLatest(zone, selected, selectedItemsInZone));
       el.appendChild(renderThumbs(zone.id, zone.items, selected.id, selectedItemIds(zone.id)));
+      el.appendChild(renderLatest(zone, selected, selectedItemsInZone));
     }
     return el;
   }
@@ -2017,6 +2118,8 @@
   function saveComment(zoneId, itemId, comment, form) {
     const submit = form.querySelector("button[type='submit']");
     if (submit) submit.disabled = true;
+    refreshGeneration += 1;
+    if (activeRefreshController) activeRefreshController.abort();
     return api(
       `/api/zones/${encodeURIComponent(zoneId)}/items/${encodeURIComponent(itemId)}/comment`,
       {
@@ -2025,6 +2128,8 @@
         body: JSON.stringify({ comment }),
       },
     ).then(updated => {
+      refreshGeneration += 1;
+      if (activeRefreshController) activeRefreshController.abort();
       const zone = state.zones.find(item => item.id === zoneId);
       const index = zone ? zone.items.findIndex(item => item.id === itemId) : -1;
       if (zone && index >= 0) zone.items[index] = Object.assign({}, zone.items[index], updated);
@@ -2193,12 +2298,13 @@
     actions.append(btn, copyStatus);
     applyCopyFeedback(btn, copyFeedbackFor(zoneId, item.id));
     if (item.kind !== "binary") actions.append(imageCopy);
-    actions.append(download, clear);
+    actions.append(download, clear, renderMarkButton(zone, [item]));
     if (zoom) actions.append(zoom);
     actions.append(renderCommentControl(zoneId, item));
     actions.append(del);
     actions.append(renderTransferControls(zone, [item]));
     right.appendChild(actions);
+    if (item.marked) card.appendChild(createMarkIndicator());
     if (item.kind === "image") {
       const img = document.createElement("img");
       img.className = "thumb-big";
@@ -2263,7 +2369,7 @@
       wrap.setAttribute("aria-pressed", String(selectedIds.has(item.id)));
       wrap.setAttribute(
         "aria-label",
-        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}`,
+        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}${item.marked ? ", marked" : ""}`,
       );
       wrap.title = itemDetails(zoneId, item);
       wrap.dataset.itemId = item.id;
@@ -2282,6 +2388,7 @@
         wrap.appendChild(label);
       }
       if (isNewItem(zoneId, item.id)) wrap.appendChild(createNewBadge());
+      if (item.marked) wrap.appendChild(createMarkIndicator());
       row.appendChild(wrap);
     }
     index.append(title, row);
@@ -3069,7 +3176,8 @@
   }
 
   function applicationDialogOpen() {
-    return isDialogOpen(pv) || isDialogOpen(replacementDialog) || isDialogOpen(accessDialog);
+    return isDialogOpen(pv) || isDialogOpen(replacementDialog)
+      || isDialogOpen(accessDialog) || isDialogOpen(markedDialog);
   }
 
   function dialogInvokerSelector(candidate) {
@@ -3992,7 +4100,7 @@
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
     if (typeof dialog.showModal === "function") {
       dialog.classList.remove("dialog-fallback");
       if (backdrop) backdrop.hidden = true;
@@ -4011,7 +4119,7 @@
       ? previewBackdrop
       : dialog === replacementDialog
         ? replacementBackdrop
-        : accessBackdrop;
+        : dialog === markedDialog ? markedBackdrop : accessBackdrop;
     if (dialog.classList.contains("dialog-fallback")) {
       dialog.classList.remove("dialog-fallback");
       dialog.removeAttribute("open");
@@ -4413,13 +4521,14 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    const fallbackDialog = [pv, replacementDialog, accessDialog]
+    const fallbackDialog = [pv, replacementDialog, accessDialog, markedDialog]
       .find(dialog => dialog.classList.contains("dialog-fallback"));
     if (fallbackDialog) {
       if (event.key === "Escape") {
         event.preventDefault();
         if (fallbackDialog === pv) closePreview();
         else if (fallbackDialog === replacementDialog) closeReplacementPrompt(false);
+        else if (fallbackDialog === markedDialog) closeMarkedDialog();
         else closeAccessPanel();
       } else if (event.key === "Tab") {
         trapFallbackDialog(event, fallbackDialog);

@@ -1337,6 +1337,27 @@ class PasteService:
         log.info("comment updated zone=%s filename=%s", zid, filename)
         return self.item_payload(zid, stored, zone=zone, destination=destination)
 
+    def update_mark(self, zid: str, filename: str, marked: object) -> dict:
+        """Set the shared attention mark on a managed item."""
+        if not self.has_zone(zid):
+            raise ServiceError("unknown_zone", f"unknown zone: {zid}")
+        if not self._valid_filename(filename):
+            raise ServiceError("unknown_image", "invalid filename")
+        if not isinstance(marked, bool):
+            raise ServiceError("invalid_request", "marked must be a boolean")
+        try:
+            with self.zone_operation(
+                zid, kind="mark", exclusive=True, blocking=True, refresh=False
+            ) as (zone, destination):
+                stored = destination.update_mark(filename, marked)
+        except UnknownItemError as exc:
+            raise ServiceError("unknown_image", str(exc)) from exc
+        except StorageConflictError as exc:
+            raise ServiceError("storage_conflict", str(exc)) from exc
+        except (DestinationError, OSError) as exc:
+            raise ServiceError("destination_error", str(exc)) from exc
+        return self.item_payload(zid, stored, zone=zone, destination=destination)
+
     @contextmanager
     def open_preview(
         self, zid: str, filename: str, *, blocking: bool = True
@@ -1481,6 +1502,7 @@ class PasteService:
             "creation_method": item.creation_method,
             "replaced": item.replaced,
             "comment": item.comment,
+            "marked": item.marked,
             "content_url": public_path(
                 self.cfg.url_prefix,
                 f"/api/zones/{quote(zid, safe='')}/items/{quote(item.filename, safe='')}/content",

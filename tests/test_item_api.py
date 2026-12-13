@@ -94,6 +94,23 @@ class TestDottedZoneID(ItemAPIFixture):
 
 
 class TestItemAPI(ItemAPIFixture):
+    def test_mark_is_boolean_persistent_and_does_not_change_content_etag(self):
+        uploaded = self.upload()
+        self.assertFalse(uploaded["marked"])
+        path = "/api/zones/default/items/one.txt/mark"
+        status, _, body = self.json_call("PATCH", path, {"marked": True})
+        self.assertEqual(status, 200, body)
+        marked = json.loads(body)
+        self.assertTrue(marked["marked"])
+        self.assertEqual(marked["etag"], uploaded["etag"])
+        status, _, body = self.call("GET", "/api/zones/default/items")
+        self.assertTrue(json.loads(body)["items"][0]["marked"])
+        status, _, body = self.json_call("PATCH", path, {"marked": "true"})
+        self.assertEqual(status, 400, body)
+        status, _, body = self.json_call("PATCH", path, {"marked": False})
+        self.assertEqual(status, 200, body)
+        self.assertFalse(json.loads(body)["marked"])
+
     def test_canonical_types_have_concrete_legacy_aliases(self):
         self.assertIs(StoredImage, StoredItem)
         self.assertIs(UnknownImageError, UnknownItemError)

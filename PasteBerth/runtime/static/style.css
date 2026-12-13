@@ -491,6 +491,7 @@ code, kbd {
 /* ----------------------------------------------------------- latest image */
 
 .latest {
+  position: relative;
   display: flex;
   gap: 12px;
   align-items: stretch;
@@ -501,6 +502,8 @@ code, kbd {
 }
 
 .thumb-big {
+  min-width: 24px;
+  min-height: 24px;
   max-width: 42%;
   max-height: 190px;
   object-fit: contain;
@@ -1025,7 +1028,9 @@ dialog.access-dialog:not([open]) { display: none; }
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  height: 176px;
   max-height: 176px;
+  flex: none;
   overflow-y: auto;
   align-content: flex-start;
   overscroll-behavior: contain;
@@ -1036,7 +1041,6 @@ dialog.access-dialog:not([open]) { display: none; }
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: auto;
 }
 
 .index-title {
@@ -1064,6 +1068,30 @@ dialog.access-dialog:not([open]) { display: none; }
   top: 4px;
   right: 4px;
   pointer-events: none;
+}
+
+.mark-indicator {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ad3b00;
+  box-shadow: 0 0 0 1px #111;
+  pointer-events: none;
+}
+
+#marked-list {
+  max-height: 50vh;
+  overflow: auto;
+}
+#marked-list label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.4rem;
 }
 
 .thumb-wrap:hover { border-color: var(--halo); }
@@ -1355,7 +1383,7 @@ kbd {
   .latest-actions { gap: 4px; }
   .latest-actions button { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
   .meta .dims { font-size: 0.68rem; }
-  .thumbs { gap: 4px; max-height: 132px; }
+  .thumbs { gap: 4px; height: 132px; max-height: 132px; }
   .thumb { width: 44px; height: 44px; }
   .thumb-content { width: 44px; height: 44px; }
   .pv-actions { flex: 1 1 100%; }

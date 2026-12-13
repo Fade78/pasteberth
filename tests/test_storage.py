@@ -172,6 +172,68 @@ class TestSauvegarde(Base):
         self.assertIn("🚀", sidecar)
         self.assertEqual(json.loads(sidecar)["comment"], "Projet 🚀 — prêt")
 
+    def test_mark_survives_comment_replace_rename_and_register(self):
+        data = make_png(3, 2)
+        item = self.dest.save(data, INFO(3, 2), filename="marked.png")
+        self.assertFalse(item.marked)
+        item = self.dest.update_mark(item.filename, True)
+        self.assertTrue(item.marked)
+        self.assertEqual(self.dest.read(item.filename), data)
+        self.assertTrue(self.dest.update_comment(item.filename, "note").marked)
+        replacement = self.dest.save(make_png(4, 2), INFO(4, 2),
+                                     filename=item.filename, allow_replace=True)
+        self.assertTrue(replacement.marked)
+        renamed = self.dest.rename(item.filename, "renamed.png")
+        self.assertTrue(renamed.marked)
+        registered = self.dest.save(make_png(4, 2), INFO(4, 2),
+                                    filename="renamed.png", register_existing=True)
+        self.assertTrue(registered.marked)
+        self.assertTrue(self.dest.list()[0].marked)
+        unmarked = self.dest.update_mark("renamed.png", False)
+        self.assertFalse(unmarked.marked)
+        self.assertNotIn("marked", json.loads((self.dir / "renamed.png.json").read_text()))
+        with self.assertRaises(ValueError):
+            self.dest.update_mark("renamed.png", "yes")
+
+    def test_legacy_sidecar_variants_can_be_marked_and_unmarked_after_upgrade(self):
+        data = make_png(3, 2)
+        item = self.dest.save(data, INFO(3, 2), filename="legacy.png")
+        sidecar = self.dir / "legacy.png.json"
+        original = json.loads(sidecar.read_text())
+        required = {key: original[key] for key in
+                    ("filename", "created_at", "width", "height", "size", "format")}
+        optional_groups = [
+            {"kind": "image", "mime": "image/png"},
+            {"comment": "existing comment"},
+            {"sha256": original["sha256"]},
+            {"creation_method": "filesystem_register"},
+            {"replaced": True},
+        ]
+        for mask in range(1 << len(optional_groups)):
+            with self.subTest(optional_mask=mask):
+                legacy = dict(required)
+                for bit, fields in enumerate(optional_groups):
+                    if mask & (1 << bit):
+                        legacy.update(fields)
+                sidecar.write_text(json.dumps(legacy), encoding="utf-8")
+                destination = LocalDestination(self.dir)
+                before = destination.list()
+                self.assertEqual(len(before), 1)
+                self.assertFalse(before[0].marked)
+                self.assertEqual(destination.read(item.filename), data)
+                self.assertEqual(json.loads(sidecar.read_text()), legacy)
+
+                marked = destination.update_mark(item.filename, True)
+                self.assertTrue(marked.marked)
+                self.assertEqual(json.loads(sidecar.read_text()), {**legacy, "marked": True})
+                self.assertTrue(LocalDestination(self.dir).list()[0].marked)
+
+                unmarked = destination.update_mark(item.filename, False)
+                self.assertFalse(unmarked.marked)
+                self.assertEqual(json.loads(sidecar.read_text()), legacy)
+                self.assertFalse(LocalDestination(self.dir).list()[0].marked)
+                self.assertEqual(destination.read(item.filename), data)
+
     def test_commentaire_multiligne_est_persistant(self):
         stored = self.dest.save(make_png(3, 2), INFO(3, 2))
         comment = "C'est un super fichier.\nSecond line."

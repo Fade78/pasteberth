@@ -16,6 +16,7 @@
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
+    <button id="marked-button" class="ghost-btn" type="button" aria-haspopup="dialog" aria-controls="marked-dialog">Marked items</button>
     <button id="access-button" class="ghost-btn" type="button" hidden aria-haspopup="dialog" aria-controls="access-dialog">Access</button>
     <form id="logout-form" action="__PASTEBERTH_URL_PREFIX__/logout" method="post" hidden>
       <button class="ghost-btn" type="submit">Log out</button>
@@ -33,6 +34,18 @@
 
 <div id="toast" class="toast" role="status" hidden></div>
 <input id="file-picker" type="file" multiple hidden>
+
+<div id="marked-backdrop" class="dialog-fallback-backdrop" hidden></div>
+<dialog id="marked-dialog" class="access-dialog" aria-labelledby="marked-title">
+  <div class="access-head">
+    <h2 id="marked-title">Marked items</h2>
+    <button id="marked-close" class="ghost-btn" type="button" autofocus>Close</button>
+  </div>
+  <p>Select marked items from accessible zones, then unmark the selection.</p>
+  <div id="marked-list"></div>
+  <button id="marked-unmark" type="button">Unmark selected</button>
+  <p id="marked-status" role="status"></p>
+</dialog>
 
 <div id="pv-backdrop" class="dialog-fallback-backdrop" hidden></div>
 <dialog id="pv" aria-label="Preview" aria-modal="true">

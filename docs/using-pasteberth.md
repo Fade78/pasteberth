@@ -85,6 +85,32 @@ with unsafe code points rejected; operators can configure the limits.
 Comments accompany artifacts. They do not assign work, trigger execution, or
 record an approval process.
 
+## Mark Items
+
+**Since `2.1.35`:** select an item or a selection within a zone and choose `Mark`.
+When every selected item is marked, the same control offers `Unmark`. In a
+mixed selection, `Mark` marks them all. The circle identifies a marked item;
+it is independent of `NEW` and remains until explicitly removed or the item is
+deleted. Marks do not prevent retention or imply approval.
+Older versions may reject marked sidecars; upgrade cooperating processes before
+marking and see [storage compatibility](reference/storage.md#filesystem-layout-and-data-ownership)
+before a downgrade.
+
+`Marked items` lists marked items in accessible zones, including other groups;
+select the items to unmark and choose `Unmark selected`. Busy zones may show
+the last known contents and a failed update is reported. The command-line
+equivalents address managed filenames, not source paths:
+
+```sh
+pasteberth mark --zone project-alpha "report.pdf"
+pasteberth unmark --zone project-alpha "report.pdf"
+```
+
+These commands contact the daemon and use the same server and authentication
+options as `drop`. Set operations are idempotent. Copy, move, rename, and
+replacement retain marks; when a marked target is replaced by another item,
+its mark is retained as well.
+
 ## Work With a Selection
 
 1. Click a history item to select it.

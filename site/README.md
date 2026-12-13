@@ -1,6 +1,6 @@
 # Pasteberth Presentation Site
 
-Static presentation **site 2.1**, integrated with the **2.1.34 product
+Static presentation **site 2.1**, integrated with the **2.1.35 product
 frontend**. The interactive demo uses a memory adapter, not production
 authentication or storage.
 English by default, French selectable; the actual product UI remains English.
@@ -273,10 +273,10 @@ examples, license and three small historical captures were retained. No old
 preview images, old QA success reports or private screenshots were imported.
 
 **The screenshots remain historical 2.1.18 captures from the archive dated
-8 September 2026**, not screenshots of runtime 2.1.34. Their inherited capture
+8 September 2026**, not screenshots of runtime 2.1.35. Their inherited capture
 method and exact hashes are documented separately. The interactive demo, by
-contrast, uses the 2.1.34 frontend and a memory-only adapter. Its displayed
-runtime version is 2.1.34, not a daemon certification.
+contrast, uses the 2.1.35 frontend and a memory-only adapter. Its displayed
+runtime version is 2.1.35, not a daemon certification.
 
 Demo uploads are limited to 8 MiB per file and 32 MiB of files in total; this is
 not a strict JavaScript memory ceiling or the server's configured upload limit

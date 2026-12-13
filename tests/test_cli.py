@@ -1099,6 +1099,18 @@ class TestFilesystemDrop(unittest.TestCase):
         args.extend([str(self.zone), *files])
         return run_cli(args)
 
+    def test_mark_and_unmark_via_server(self):
+        source = self.tmp / "essai 3.txt"
+        source.write_text("test", encoding="utf-8")
+        self.assertEqual(self._run_drop(source).returncode, 0)
+        for command, expected in (("mark", True), ("mark", True), ("unmark", False)):
+            result = run_cli([
+                command, "--config", str(self.cfg), "--server",
+                f"http://127.0.0.1:{self.server.port}", "--zone", "default", source.name,
+            ], env={"PASTEBERTH_TOKEN": None})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(self.server.service.history("default")[0]["marked"], expected)
+
     def test_copie_le_fichier_et_cree_le_sidecar(self):
         source = self.tmp / "report.txt"
         source.write_text("version 1\n", encoding="utf-8")

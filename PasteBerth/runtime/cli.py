@@ -22,6 +22,7 @@ import binascii
 import errno
 import getpass
 import hashlib
+import json
 import logging
 import mimetypes
 import os
@@ -31,6 +32,7 @@ import ssl
 import stat
 import sys
 import time
+from urllib.parse import quote
 from pathlib import Path
 import socket
 
@@ -331,6 +333,46 @@ def _cmd_delete(args: argparse.Namespace) -> int:
             print(f"pasteberth: cannot delete {filename!r}: {exc}", file=sys.stderr)
             continue
         print(filename)
+    return 1 if failures else 0
+
+
+def _cmd_mark(args: argparse.Namespace) -> int:
+    if args.password_stdin and (args.token_stdin or os.environ.get("PASTEBERTH_TOKEN", "").strip()):
+        print("pasteberth: password and bearer token are mutually exclusive", file=sys.stderr)
+        return 2
+    try:
+        if not _DROP_ZONE_RE.fullmatch(args.zone_id):
+            raise ConfigError(f"invalid zone ID: {args.zone_id!r}")
+        config_path = find_config_path(_config_arg(args))
+        cfg = build_default_config() if config_path is None else load_config(config_path)
+        token = _drop_token(args)
+        client = PasteberthClient(
+            _drop_server_url(cfg, args.server_url),
+            timeout=cfg.limits.http_request_timeout_seconds or 60.0,
+            insecure=args.insecure,
+            bearer_token=token,
+        )
+    except (ConfigError, ClientError) as exc:
+        print(f"pasteberth: configuration error\n  {exc}", file=sys.stderr)
+        return 2
+    cookie = None
+    failures = 0
+    for filename in args.files:
+        try:
+            path = f"/api/zones/{quote(args.zone_id, safe='')}/items/{quote(filename, safe='')}/mark"
+            body = json.dumps({"marked": args.marked}).encode("utf-8")
+            response = client.request("PATCH", path, body=body, content_type="application/json", cookie=cookie)
+            if response.status == 401 and token is None:
+                cookie = client.login(_drop_password(args))
+                response = client.request(
+                    "PATCH", path, body=body, content_type="application/json", cookie=cookie
+                )
+            if response.status != 200:
+                raise api_error(response)
+            print(filename)
+        except (ClientError, ConfigError, OSError, ValueError) as exc:
+            failures += 1
+            print(f"pasteberth: cannot update mark for {filename!r}: {exc}", file=sys.stderr)
     return 1 if failures else 0
 
 
@@ -1817,6 +1859,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_register.add_argument("file", metavar="FILE", help="existing file to register")
     p_register.add_argument("--config", default=argparse.SUPPRESS, help="path to config.toml")
     p_register.set_defaults(func=_cmd_register)
+
+    for name, marked in (("mark", True), ("unmark", False)):
+        command = sub.add_parser(name, help=f"{name} managed items through the server")
+        command.add_argument("--zone", dest="zone_id", required=True, help="zone ID")
+        command.add_argument("files", nargs="+", help="managed filenames, without paths")
+        command.add_argument("--server", dest="server_url", help="Pasteberth server URL")
+        command.add_argument("--password-stdin", action="store_true", help="read password from stdin")
+        command.add_argument("--token-stdin", action="store_true", help="read bearer token from stdin")
+        command.add_argument("--insecure", action="store_true", help="disable TLS certificate verification")
+        command.add_argument("--config", default=argparse.SUPPRESS, help="path to config.toml")
+        command.set_defaults(func=_cmd_mark, marked=marked)
 
     p_mcp = sub.add_parser(
         "mcp",

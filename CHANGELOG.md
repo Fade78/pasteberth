@@ -4,6 +4,17 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.35] - 2026-12-13
+
+### Marks and Content Index
+
+- mark or unmark managed items from the Web UI or the `mark` and `unmark`
+  commands; marks are shared, persist in sidecars, and do not protect items
+  from retention;
+- list marked items across accessible zones and unmark a selection;
+- place the content index above the item controls and keep its height fixed;
+- avoid restoring a stale comment after a deferred refresh.
+
 ## [2.1.34] - 2026-12-13
 
 ### Interface Refresh

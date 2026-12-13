@@ -51,6 +51,16 @@ validates them and creates a new managed pair before removing the staging file.
 An explicit `register` validates an existing regular file and creates or refreshes
 only its sidecar; other foreign files remain outside managed operations.
 
+**Since `2.1.35`:** a marked item has `marked: true` in its sidecar; an absent field
+means unmarked. Removing the mark removes that field. Marks are attention
+metadata, not a retention exemption, and survive managed copy, move, rename,
+registration and named replacement. If either the source or the replaced
+target is marked during a transfer, the resulting target is marked.
+Older Pasteberth versions validate sidecar keys strictly and may reject marked
+items. Upgrade all cooperating processes before creating marks; before a
+downgrade, unmark the items using the newer version. Back up sidecars together
+with their data.
+
 Generated names use the form:
 
 ```text

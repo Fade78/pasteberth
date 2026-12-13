@@ -96,6 +96,19 @@ class TransferServiceTest(unittest.TestCase):
         self.assertEqual(self.service.history("source"), [])
         self.assertEqual(self.service._destinations["target"].read("report.txt"), b"report")
 
+    def test_copy_and_move_preserve_marks(self):
+        self.upload("source", "report.txt", b"report")
+        self.service.update_mark("source", "report.txt", True)
+        self.service.transfer("source", "target", ["report.txt"], mode="copy")
+        self.assertTrue(self.service.history("source")[0]["marked"])
+        self.assertTrue(self.service.history("target")[0]["marked"])
+        self.service.update_mark("source", "report.txt", False)
+        self.service.transfer(
+            "source", "target", ["report.txt"], mode="move", replace_filenames=["report.txt"]
+        )
+        self.assertEqual(self.service.history("source"), [])
+        self.assertTrue(self.service.history("target")[0]["marked"])
+
     def test_batch_conflict_is_prevalidated_without_partial_copy(self):
         self.upload("source", "first.txt", b"first")
         self.upload("source", "second.txt", b"second")
