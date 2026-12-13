@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from html import unescape
 import asyncio,json,re,zipfile,io,hashlib,sys,tempfile,os
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
 from scratch import scratch_directory
 OUT=Path(__file__).resolve().parents[1];WORK=scratch_directory()
 report={'scope':'Pasteberth website v2.1, Chromium local in-memory rendering','tests':[],'errors':[],'network_requests':[]}
@@ -88,10 +88,24 @@ async def run():
   await comment.press('Control+Enter');await f.locator('.comment-text').filter(has_text='Fictional review note').wait_for()
   record('Comment is preserved in demo', 'Fictional review note' in await f.locator('.zone').first.inner_text())
   # Copy newly named item to orbit, where it does not conflict.
+  await f.locator('.thumb-wrap[data-item-id="demo-incoming.txt"]').click()
+  await f.locator('.transfer-target').first.focus()
   await f.locator('.transfer-target').first.select_option('orbit-ignoredbygit-exchange')
-  await f.locator('.copy-transfer-btn').first.click();await page.wait_for_timeout(180)
+  await f.locator('.copy-transfer-btn').first.click()
+  await f.locator('#toast').filter(has_text='1 file copied').wait_for(timeout=5000)
   await f.locator('.tab-zone-link[data-zone="orbit-ignoredbygit-exchange"]').click()
-  record('Demo inter-zone copy',await f.locator('.zone[data-zone="orbit-ignoredbygit-exchange"]').get_by_text('demo-incoming.txt',exact=True).count()>0)
+  copied=f.locator('.zone[data-zone="orbit-ignoredbygit-exchange"]').get_by_text('demo-incoming.txt',exact=True)
+  try:
+   await copied.wait_for(state='visible',timeout=5000)
+   record('Demo inter-zone copy',True)
+  except PlaywrightTimeoutError:
+   frame=page.frame(name='demo-frame') or page.frames[-1]
+   record('Demo inter-zone copy',False,await frame.evaluate('''async () => ({
+     zones: (await (await fetch('/api/zones?schema=items')).json()).zones.map(z => ({
+       id:z.id, names:z.items.map(i=>i.filename)
+     })),
+     toast: document.querySelector('#toast')?.textContent
+   })'''))
   await page.locator('#reset-demo').click();await page.wait_for_timeout(500)
   record('Reset discards added file',await f.get_by_text('demo-incoming.txt',exact=True).count()==0)
   # Mobile navigation and dialog.

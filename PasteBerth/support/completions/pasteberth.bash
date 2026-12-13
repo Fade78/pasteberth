@@ -28,6 +28,7 @@ _pasteberth_complete() {
     commands=(
         serve
         drop
+        prune
         register
         mark
         unmark
@@ -56,7 +57,7 @@ _pasteberth_complete() {
                 ;;
             --generate-config|--force|--version)
                 ;;
-            serve|drop|register|mark|unmark|mcp|copy|move|rename|delete|passwd|audit|completion)
+            serve|drop|prune|register|mark|unmark|mcp|copy|move|rename|delete|passwd|audit|completion)
                 command=${COMP_WORDS[i]}
                 command_index=$i
                 break
@@ -80,6 +81,10 @@ _pasteberth_complete() {
             ;;
         register)
             options=(-h --help --config)
+            values=()
+            ;;
+        prune)
+            options=(-h --help --config --server --zone --all --dry-run --password-stdin --token-stdin --insecure)
             values=()
             ;;
         mark|unmark)

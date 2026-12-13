@@ -4,6 +4,18 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.39] - 2026-12-13
+
+### Retention Cleanup
+
+- add server-backed `prune --zone ID` and `prune --all`, with `--dry-run`, and
+  a confirmation-protected Prune button in each zone.
+
+### Local Registration
+
+- warn when a registered file leaves its locally configured zone at or above
+  its retention target, or when the zone's retention cannot be checked.
+
 ## [2.1.38] - 2026-12-13
 
 ### Tab Group Selection

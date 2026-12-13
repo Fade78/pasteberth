@@ -361,6 +361,8 @@ adds no timestamp field and does not change history or retention ordering.
 ### Retention
 
 `retain = N` is the managed-item count target, not a time-to-live or byte quota.
+**Since `2.1.39`:** an explicit server-backed `prune` applies the same ordering
+without a protected incoming item. Its `--dry-run` is an advisory snapshot.
 The service applies retention after an upload or transfer under the zone lock,
 protecting the filename currently being published. The remaining coherent
 managed pairs are ordered by `(created_at, filename)`, descending: the newest

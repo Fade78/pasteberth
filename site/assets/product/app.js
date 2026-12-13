@@ -1706,6 +1706,28 @@
     }
   }
 
+  async function pruneZone(zone) {
+    if (zone.busy || state.batchBusyZoneIds.has(zone.id)) {
+      toast("This zone is busy; try again shortly", "error");
+      return;
+    }
+    if (!window.confirm(
+      `Prune ${zone.label}? This permanently deletes the oldest managed files beyond the server's current retention limit.`
+    )) return;
+    state.batchBusyZoneIds.add(zone.id);
+    renderAll();
+    try {
+      const result = await api(`/api/zones/${encodeURIComponent(zone.id)}/prune`, { method: "POST" });
+      toast(`${result.filenames.length} files pruned`);
+    } catch (err) {
+      toast(`${err.message}; refresh the zone before retrying`, "error");
+    } finally {
+      state.batchBusyZoneIds.delete(zone.id);
+      await refresh();
+      renderAll();
+    }
+  }
+
   async function transferSelected(sourceZone, targetZoneId, items, mode) {
     const targetZone = state.zones.find(zone => zone.id === targetZoneId);
     if (!targetZone || targetZone.id === sourceZone.id || !items.length) return;
@@ -2054,7 +2076,17 @@
       setActive(zone.id);
       chooseFiles(zone.id);
     });
-    head.append(select, renderZoneCapacity(zone), renderZoneRetentionToggle(zone), uploadButton);
+    const pruneButton = document.createElement("button");
+    pruneButton.type = "button";
+    pruneButton.className = "zone-prune-btn danger-btn";
+    pruneButton.textContent = "Prune";
+    pruneButton.setAttribute("aria-label", `Prune ${zone.label}`);
+    pruneButton.disabled = zone.busy || state.batchBusyZoneIds.has(zone.id);
+    pruneButton.addEventListener("click", event => {
+      event.stopPropagation();
+      pruneZone(zone);
+    });
+    head.append(select, renderZoneCapacity(zone), pruneButton, renderZoneRetentionToggle(zone), uploadButton);
     el.appendChild(head);
 
     if (zone.busy) {

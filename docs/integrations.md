@@ -70,6 +70,13 @@ retention, or verify the daemon's access to the pair. Later daemon publication
 may evict registered items through retention. Use `drop` when publication must
 go through daemon policy.
 
+**Since `2.1.39`:** after registration, the command warns on stderr if the local
+configuration identifies the zone and its managed-item count has reached or
+exceeded `retain`. It also warns if it cannot identify the zone or inspect the
+count. The warning does not prevent registration or delete anything. This is
+an advisory local observation, not a check of the daemon's live configuration
+or a guarantee against concurrent changes; inaccessible items may be missed.
+
 If a producer already created the file safely in its final directory, register
 it after writing is complete. If it must first place a copy there, choose a
 fresh name and use the guarded creation in

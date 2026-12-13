@@ -967,6 +967,24 @@ class PasteService:
 
     # --------------------------------------------------------------- preview
 
+    def prune(self, zid: str, *, dry_run: bool = False, blocking: bool = True) -> dict:
+        """Apply the zone's retention target without protecting an incoming item."""
+        if not self.has_zone(zid):
+            raise ServiceError("unknown_zone", f"unknown zone: {zid}")
+        try:
+            with self.zone_operation(
+                zid, kind="prune", exclusive=not dry_run, blocking=blocking, refresh=False
+            ) as (zone, destination):
+                if dry_run:
+                    filenames = [item.filename for item in destination.list()[zone.retain:]]
+                else:
+                    filenames = destination.apply_retention(zone.retain)
+        except RetentionError as exc:
+            raise ServiceError("retention_error", str(exc)) from exc
+        except (DestinationError, OSError) as exc:
+            raise ServiceError("destination_error", str(exc)) from exc
+        return {"zone": zid, "retain": zone.retain, "filenames": filenames}
+
     def delete(
         self,
         zid: str,

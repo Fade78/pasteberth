@@ -21,12 +21,14 @@ from PasteBerth.runtime.cli import (
     _DROP_ZONE_RE,
     _audit_tls,
     _drop_server_url,
+    _local_register_retention_warning,
     _network_warning,
     _read_drop_source,
     _zone_for_directory,
 )
-from PasteBerth.runtime.config import build_default_config, load_config
+from PasteBerth.runtime.config import ZoneConfig, build_default_config, load_config
 from PasteBerth.runtime.platformfs import platform_fs
+from PasteBerth.runtime.storage import DestinationError
 
 from tests.helpers import LiveServer, REPO_ROOT, running_under_wine, write_config
 
@@ -1292,6 +1294,90 @@ class TestFilesystemDrop(unittest.TestCase):
         self.assertNotEqual(sidecar.read_text(encoding="utf-8"), original_metadata)
         self.assertEqual(refreshed_metadata["size"], len("after with a different size\n"))
 
+    def test_register_avertit_a_la_limite_et_au_dela_sans_supprimer(self):
+        self.zone.mkdir(parents=True, exist_ok=True)
+        paths = []
+        for index in range(4):
+            target = self.zone / f"registered-{index}.txt"
+            target.write_text(f"content {index}", encoding="utf-8")
+            proc = run_cli(["register", "--config", str(self.cfg), str(target)])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout.strip(), str(target.resolve()))
+            if index < 2:
+                self.assertNotIn("retention target", proc.stderr)
+            else:
+                self.assertIn(f"{index + 1} managed items, retain=3", proc.stderr)
+                self.assertIn("later server publication may delete", proc.stderr)
+                self.assertIn("at its" if index == 2 else "above its", proc.stderr)
+            paths.append(target)
+        for target in paths:
+            self.assertTrue(target.is_file())
+            self.assertTrue(target.with_name(target.name + ".json").is_file())
+        refreshed = run_cli(["register", "--config", str(self.cfg), str(paths[0])])
+        self.assertEqual(refreshed.returncode, 0, refreshed.stderr)
+        self.assertIn("4 managed items, retain=3", refreshed.stderr)
+
+    def test_register_avertit_si_la_zone_est_inconnue(self):
+        target = self.tmp / "outside.txt"
+        target.write_text("outside", encoding="utf-8")
+        proc = run_cli(["register", "--config", str(self.cfg), str(target)])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("cannot check zone retention", proc.stderr)
+        self.assertIn("daemon's policy was not checked", proc.stderr)
+        self.assertTrue(target.with_name(target.name + ".json").is_file())
+
+    def test_register_signale_un_echec_de_comptage(self):
+        destination = mock.Mock()
+        destination.list.side_effect = DestinationError("cannot read")
+        zone = ZoneConfig(id="default", label="Default", directory=self.zone, retain=3)
+        warning = _local_register_retention_warning(destination, zone)
+        self.assertIn("cannot check retention", warning)
+        self.assertIn("daemon policy was not checked", warning)
+
+    def test_prune_preview_and_execute_using_server_policy(self):
+        self.zone.mkdir(parents=True, exist_ok=True)
+        paths = []
+        for index in range(5):
+            target = self.zone / f"prune-{index}.txt"
+            target.write_text(f"content {index}", encoding="utf-8")
+            proc = run_cli(["register", "--config", str(self.cfg), str(target)])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            paths.append(target)
+        foreign = self.zone / "foreign.txt"
+        foreign.write_text("foreign", encoding="utf-8")
+        base = ["prune", "--config", str(self.cfg), "--server", f"http://127.0.0.1:{self.server.port}"]
+        preview = run_cli([*base, "--zone", "default", "--dry-run"])
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        candidates = json.loads(preview.stdout)["filenames"]
+        self.assertEqual(len(candidates), 2)
+        self.assertTrue(all(path.exists() for path in paths))
+        executed = run_cli([*base, "--zone", "default"])
+        self.assertEqual(executed.returncode, 0, executed.stderr)
+        self.assertEqual(json.loads(executed.stdout)["filenames"], candidates)
+        self.assertEqual(sum(path.exists() for path in paths), 3)
+        self.assertTrue(foreign.exists())
+        all_zones = run_cli([*base, "--all", "--dry-run"])
+        self.assertEqual(all_zones.returncode, 0, all_zones.stderr)
+        self.assertEqual({json.loads(line)["zone"] for line in all_zones.stdout.splitlines()}, {"default", "secondary"})
+        self.assertNotEqual(run_cli([*base]).returncode, 0)
+
+    def test_prune_all_applies_each_zone_target(self):
+        for directory, count in ((self.zone, 4), (self.tmp / "secondary-images", 3)):
+            directory.mkdir(parents=True, exist_ok=True)
+            for index in range(count):
+                target = directory / f"registered-{index}.txt"
+                target.write_text(f"content {index}", encoding="utf-8")
+                proc = run_cli(["register", "--config", str(self.cfg), str(target)])
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+        proc = run_cli([
+            "prune", "--config", str(self.cfg), "--server",
+            f"http://127.0.0.1:{self.server.port}", "--all",
+        ])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        results = {item["zone"]: item for item in map(json.loads, proc.stdout.splitlines())}
+        self.assertEqual(len(results["default"]["filenames"]), 1)
+        self.assertEqual(len(results["secondary"]["filenames"]), 1)
+
     def test_plusieurs_sources_sont_traitees_individuellement(self):
         first = self.tmp / "first.txt"
         second = self.tmp / "second.bin"
@@ -1533,6 +1619,15 @@ retain = 2
         )
         self.server = LiveServer(self.cfg)
         self.addCleanup(self.server.stop)
+
+    def test_register_avertit_pour_une_zone_dynamique(self):
+        for index in range(2):
+            target = self.zone / f"registered-{index}.txt"
+            target.write_text("dynamic zone", encoding="utf-8")
+            proc = run_cli(["register", "--config", str(self.cfg), str(target)])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("2 managed items, retain=2", proc.stderr)
+        self.assertIn("project-work-exchange", proc.stderr)
 
     def test_drop_resout_une_zone_dynamique(self):
         source = self.tmp / "published.txt"

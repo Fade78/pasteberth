@@ -380,6 +380,61 @@ def _cmd_mark(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _cmd_prune(args: argparse.Namespace) -> int:
+    if args.password_stdin and (args.token_stdin or os.environ.get("PASTEBERTH_TOKEN", "").strip()):
+        print("pasteberth: password and bearer token are mutually exclusive", file=sys.stderr)
+        return 2
+    try:
+        if args.zone_id and not _DROP_ZONE_RE.fullmatch(args.zone_id):
+            raise ConfigError(f"invalid zone ID: {args.zone_id!r}")
+        config_path = find_config_path(_config_arg(args))
+        cfg = build_default_config() if config_path is None else load_config(config_path)
+        token = _drop_token(args)
+        client = PasteberthClient(
+            _drop_server_url(cfg, args.server_url),
+            timeout=cfg.limits.http_request_timeout_seconds or 60.0,
+            insecure=args.insecure,
+            bearer_token=token,
+        )
+    except (ConfigError, ClientError) as exc:
+        print(f"pasteberth: configuration error\n  {exc}", file=sys.stderr)
+        return 2
+    cookie = None
+
+    def request(method, path):
+        nonlocal cookie
+        response = client.request(method, path, cookie=cookie)
+        if response.status == 401 and token is None:
+            cookie = client.login(_drop_password(args))
+            response = client.request(method, path, cookie=cookie)
+        if response.status != 200:
+            raise api_error(response)
+        return response.json()
+
+    try:
+        if args.all_zones:
+            overview = request("GET", "/api/zones?schema=items")
+            if not isinstance(overview, dict) or not isinstance(overview.get("zones"), list):
+                raise ClientError("server returned an invalid zone list")
+            zone_ids = [zone["id"] for zone in overview["zones"]]
+            if token:
+                print("pasteberth: warning: --all covers only zones visible to this token", file=sys.stderr)
+        else:
+            zone_ids = [args.zone_id]
+    except (ClientError, ConfigError, OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"pasteberth: cannot list zones: {exc}", file=sys.stderr)
+        return 1
+    failures = 0
+    for zone_id in zone_ids:
+        try:
+            result = request("GET" if args.dry_run else "POST", f"/api/zones/{quote(zone_id, safe='')}/prune")
+            print(json.dumps(result, ensure_ascii=True))
+        except (ClientError, ConfigError, OSError, ValueError) as exc:
+            failures += 1
+            print(f"pasteberth: cannot prune {zone_id!r}: {exc}; inspect before retrying", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def _cmd_transfer(args: argparse.Namespace, mode: str) -> int:
     loaded = _load_command_service(args)
     if loaded is None:
@@ -550,6 +605,36 @@ def _local_register_visibility_warning(path: Path) -> str | None:
     )
 
 
+def _local_register_zone(cfg, path: Path):
+    """Resolve local policy without starting or contacting the daemon."""
+    try:
+        return _zone_for_directory(cfg, str(path.parent))
+    except (ConfigError, OSError, ValueError, UnsupportedFilesystemError):
+        return None
+
+
+def _local_register_retention_warning(destination: LocalDestination, zone) -> str | None:
+    if zone is None:
+        return (
+            "cannot check zone retention: the directory is not a zone in the local "
+            "configuration or zone discovery failed; use the daemon's configuration "
+            "with --config. The daemon's policy was not checked."
+        )
+    try:
+        count = len(destination.list())
+    except (DestinationError, OSError, UnsupportedFilesystemError) as exc:
+        return f"cannot check retention for local zone {zone.id!r}: {exc}; daemon policy was not checked."
+    if count < zone.retain:
+        return None
+    status = "at" if count == zone.retain else "above"
+    return (
+        f"local zone {zone.id!r} is {status} its retention target "
+        f"({count} managed items, retain={zone.retain}); register does not remove items. "
+        "A later server publication may delete older items. "
+        "The daemon may use a different configuration."
+    )
+
+
 def _local_register_info(data: bytes, path: Path, declared_mime: str, cfg):
     if not data:
         raise ValueError("no data received")
@@ -593,6 +678,7 @@ def _cmd_register_path(args: argparse.Namespace, raw_path: str) -> int:
     try:
         cfg = build_default_config() if config_path is None else load_config(config_path)
         path = _command_path(raw_path)
+        zone = _local_register_zone(cfg, path)
         declared_mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         destination = LocalDestination(
             path.parent,
@@ -620,12 +706,15 @@ def _cmd_register_path(args: argparse.Namespace, raw_path: str) -> int:
                 sha256=hashlib.sha256(data).hexdigest(),
                 creation_method="filesystem_register",
             )
+            retention_warning = _local_register_retention_warning(destination, zone)
     except (DestinationError, OSError, UnsupportedFilesystemError, ValueError) as exc:
         print(f"pasteberth: {raw_path}: {exc}", file=sys.stderr)
         return 1
     warning = _local_register_visibility_warning(path)
     if warning:
         print(f"pasteberth: warning: {warning}", file=sys.stderr)
+    if retention_warning:
+        print(f"pasteberth: warning: {retention_warning}", file=sys.stderr)
     print(path)
     return 0
 
@@ -1861,6 +1950,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_serve.set_defaults(func=_cmd_serve)
 
+    p_prune = sub.add_parser(
+        "prune",
+        help="apply the server's retention policy to zones",
+        description="Delete managed items above the server's retention target. --dry-run only lists candidates.",
+    )
+    prune_target = p_prune.add_mutually_exclusive_group(required=True)
+    prune_target.add_argument("--zone", dest="zone_id", help="zone ID")
+    prune_target.add_argument("--all", dest="all_zones", action="store_true", help="all zones visible to the caller")
+    p_prune.add_argument("--dry-run", action="store_true", help="list candidates without deleting")
+    p_prune.add_argument("--server", dest="server_url", help="Pasteberth server URL")
+    p_prune.add_argument("--config", default=argparse.SUPPRESS, help="path to config.toml")
+    p_prune.add_argument("--password-stdin", action="store_true", help="read password from stdin")
+    p_prune.add_argument("--token-stdin", action="store_true", help="read bearer token from stdin")
+    p_prune.add_argument("--insecure", action="store_true", help="disable TLS certificate verification")
+    p_prune.set_defaults(func=_cmd_prune)
+
     p_drop = sub.add_parser(
         "drop",
         help="drop files directly when possible, otherwise through the server",
@@ -1951,7 +2056,10 @@ def build_parser() -> argparse.ArgumentParser:
             "Registration never changes the file data. An existing sidecar is\n"
             "refreshed from the current file, while a valid comment is retained.\n"
             "The daemon must be able to read the resulting pair; a warning is\n"
-            "printed when group/other read permission is absent."
+            "printed when group/other read permission is absent. Registration\n"
+            "also warns if the locally configured zone has reached its retention\n"
+            "target, or if that target cannot be checked. It does not run retention\n"
+            "or check the daemon's configuration."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

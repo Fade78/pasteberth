@@ -572,6 +572,28 @@ test("charge les zones et expose une sélection clavier accessible", async ({ pa
   await expect(defaultZone).not.toHaveClass(/active/);
 });
 
+test("prune demande confirmation et appelle le serveur uniquement après accord", async ({ page }) => {
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  const order = await zone.locator(".zone-head > button").evaluateAll(
+    buttons => buttons.map(button => button.textContent.trim()),
+  );
+  expect(order.indexOf("Prune")).toBeLessThan(order.indexOf("Confirm"));
+  expect(order.indexOf("Confirm")).toBeLessThan(order.indexOf("Add files"));
+  let requests = 0;
+  await page.route("**/api/zones/default/prune", async route => {
+    requests += 1;
+    await route.fulfill({ json: { zone: "default", retain: 3, filenames: ["old.txt"] } });
+  });
+  page.once("dialog", dialog => dialog.dismiss());
+  await zone.getByRole("button", { name: "Prune Default" }).click();
+  expect(requests).toBe(0);
+  page.once("dialog", dialog => dialog.accept());
+  await zone.getByRole("button", { name: "Prune Default" }).click();
+  await expect(page.locator("#toast")).toContainText("1 files pruned");
+  expect(requests).toBe(1);
+});
+
 test("passe en mode compact à 500px", async ({ page }) => {
   await page.setViewportSize({ width: 500, height: 525 });
   await openApp(page);
@@ -586,6 +608,12 @@ test("passe en mode compact à 500px", async ({ page }) => {
     scroll: document.documentElement.scrollWidth,
   }));
   expect(widths.scroll).toBe(widths.client);
+  await page.setViewportSize({ width: 320, height: 844 });
+  const narrowWidths = await page.evaluate(() => ({
+    client: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(narrowWidths.scroll).toBe(narrowWidths.client);
 });
 
 test("refuse un collage sans zone active", async ({ page }) => {
@@ -1811,7 +1839,7 @@ test("reste utilisable avec des cibles tactiles sur petit écran", async ({ page
       return { width: rect.width, height: rect.height };
     })
   ));
-  expect(targets.length).toBe(4);
+  expect(targets.length).toBe(5);
   expect(targets.every(({ width, height }) => width >= 44 && height >= 44)).toBe(true);
 
   const widths = await page.evaluate(() => ({

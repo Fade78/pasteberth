@@ -24,7 +24,7 @@ Global options are accepted before the subcommand. Subcommands also accept the
 documented `--config` option after their name.
 
 Syntax blocks use brackets for optional arguments; do not type the brackets.
-`serve` starts the HTTP daemon; `drop` and `mcp` contact it. `mark` and `unmark`
+`serve` starts the HTTP daemon; `drop`, `prune` and `mcp` contact it. `mark` and `unmark`
 can operate locally or contact the daemon. `register`, `copy`, `move`, `rename`, and `delete` operate on the local
 filesystem; `copy`, `move`, `rename`, and `delete` load their zone registry from
 the CLI-selected configuration. They do not use the daemon's Web password.
@@ -171,6 +171,25 @@ write-only bearer token prints `accepted` because its reference is intentionally
 hidden. Errors go to stderr. Sources are processed independently, so a nonzero
 exit can follow successful deposits. Neither `drop` nor MCP accepts an arbitrary
 stdin content stream: use a source file, or MCP's in-memory content fields.
+
+### Prune zones
+
+**Since `2.1.39`:**
+
+```text
+pasteberth prune (--zone ID | --all) [--dry-run] [--server URL] [--config PATH]
+                 [--password-stdin | --token-stdin] [--insecure]
+```
+
+The daemon applies each zone's current `retain` target, deleting the oldest
+managed pairs beyond it. Foreign and invalid files are not removed. `--dry-run`
+lists candidates without deleting them; it does not reserve them, and later
+execution may have different candidates. Results are one JSON object per zone
+with `zone`, `retain`, and `filenames`. A failure can follow partial deletion;
+inspect the zone before retrying. `--all` operates on zones visible to the
+caller, with a warning when a bearer token may restrict visibility. Each zone
+requires list and write permissions. Failures are reported per zone and make
+the command exit nonzero. No scheduled cleanup is enabled by this command.
 
 ### Filesystem register
 

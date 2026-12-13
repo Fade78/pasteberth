@@ -78,6 +78,8 @@ _ROUTES: tuple[tuple[str, re.Pattern, str], ...] = tuple(
         ("GET", r"^/api/health$", "h_health"),
         ("GET", r"^/api/zones$", "h_zones"),
         ("GET", rf"^/api/zones/{_ZONE_RE}/access$", "h_zone_access"),
+        ("GET", rf"^/api/zones/{_ZONE_RE}/prune$", "h_zone_prune"),
+        ("POST", rf"^/api/zones/{_ZONE_RE}/prune$", "h_zone_prune"),
         ("GET", rf"^/api/zones/{_ZONE_RE}/items$", "h_zone_images"),
         ("POST", rf"^/api/zones/{_ZONE_RE}/items$", "h_zone_upload"),
         ("GET", rf"^/api/zones/{_ZONE_RE}/items/{_FILENAME_RE}/content$", "h_preview"),
@@ -2139,6 +2141,25 @@ def make_handler(
             except ValueError as exc:
                 self._error(400, "invalid_request", str(exc))
                 return None
+
+        def _h_zone_prune(self, zid: str) -> None:
+            zone_access = self._zone_permissions(zid, PERMISSION_LIST | PERMISSION_WRITE)
+            if zone_access is None:
+                return
+            if self.command == "POST":
+                try:
+                    self._read_body(max_bytes=0)
+                except BodyTooLarge:
+                    self._error(413, "too_large", "prune request must not contain a body")
+                    return
+            try:
+                result = service.prune(zid, dry_run=self.command == "GET", blocking=False)
+            except ServiceError as exc:
+                self._write_service_error(
+                    zone_access, exc, code="prune_failed", message="prune failed"
+                )
+                return
+            self._json(200, result)
 
         def _h_zone_delete_batch(self, zid: str) -> None:
             zone_access = self._zone_permissions(zid, PERMISSION_WRITE)

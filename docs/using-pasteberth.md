@@ -175,6 +175,12 @@ before relying on the result; see the [bundle recipe](recipes/selection-bundle.m
 
 ## Refresh and Retention
 
+**Since `2.1.39` — Prune:** use the red `Prune` button in a zone to apply its
+server-configured retention target. Confirming permanently deletes managed
+items beyond that target, oldest first; foreign files are not removed. The
+server uses the current contents and configuration at execution time. A failed
+cleanup may already have deleted some items, so refresh before retrying.
+
 Visible browser tabs refresh every 10 seconds; hidden tabs refresh when made
 visible. An item published by another client may therefore take a refresh to
 appear. `NEW` markers belong to the current browser tab, clear as items are

@@ -136,6 +136,15 @@ class DemoTests(unittest.IsolatedAsyncioTestCase):
             '.tab-zone-main .zone[data-zone="orbit-ignoredbygit-exchange"]'
         ).wait_for()
 
+    async def test_prune_button_uses_demo_adapter(self):
+        zone = self.page.locator('.zone[data-zone="atlas-ignoredbygit-exchange"]')
+        before = len((await self.page.evaluate("demoTest.zones()"))[0]["items"])
+        self.page.once("dialog", lambda dialog: dialog.accept())
+        await zone.get_by_role("button", name="Prune atlas").click()
+        await self.page.get_by_role("status").filter(has_text="0 files pruned").wait_for()
+        after = len((await self.page.evaluate("demoTest.zones()"))[0]["items"])
+        self.assertEqual(after, before)
+
     async def test_generic_seed_content_has_no_digest_authority(self):
         result = await self.page.evaluate('''async () => {
           const zones=await demoTest.zones(), reads=[];

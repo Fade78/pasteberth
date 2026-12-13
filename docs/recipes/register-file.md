@@ -41,6 +41,7 @@ resolved path without a zone reference prefix, and does not contact the daemon.
 - Do not replace the guarded creation with a blind `cp` into an existing managed filename. For ongoing updates, use [daemon-backed `drop --replace`](current-result.md).
 - The freshness checks are not coordination with another producer. Use a trusted directory and an agreed unused name. If copying fails, a partial foreign file may remain; inspect it rather than rerunning with clobber enabled.
 - Registration applies validation limits from its local configuration or defaults. It does not consult the running daemon's limits, enforce the zone's free-space reserve, or run zone retention. It does not require a configured zone. Use `drop` when daemon publication policy must apply.
+- **Since `2.1.39`:** registration warns on stderr when the locally configured zone reaches or exceeds `retain`, or when its retention cannot be checked. The warning does not block registration or remove files. It is an advisory local count, not the daemon's live policy; inaccessible items and concurrent changes can affect it.
 - Success proves the registering account's access, not the daemon's. Check parent traversal, file/sidecar readability, and the daemon's actual group membership.
 - A later service publication can evict the registered item through retention. Registration is not a retention exemption or a backup.
 

@@ -241,6 +241,9 @@ only the sidecar, and never contacts the daemon or applies its per-zone
 retention/free-space policy. It can register a file outside any configured
 zone. Use [server-backed drop](reference/cli.md#filesystem-drop) when the
 daemon must validate and publish the deposit.
+**Since `2.1.39`:** `register` warns if the locally configured zone has reached its
+retention target, or if the check cannot be made. This warning does not apply
+retention and cannot confirm the daemon's live configuration.
 
 ### An upload returns `413`, `507`, or `503`
 

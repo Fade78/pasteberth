@@ -288,6 +288,22 @@ class TokenHTTPTest(unittest.TestCase):
         write_token = self.create_token([
             self.grant(SCOPE_ZONE, "default", ["W"], True),
         ])["token"]
+        for token in (list_token, write_token):
+            for method in ("GET", "POST"):
+                status, _, response = self.req(
+                    method, "/api/zones/default/prune",
+                    headers={"Authorization": f"Bearer {token}"}, cookie="",
+                )
+                self.assertEqual(status, 403, response)
+        prune_token = self.create_token([
+            self.grant(SCOPE_ZONE, "default", ["L", "W"], True),
+        ])["token"]
+        for method in ("GET", "POST"):
+            status, _, response = self.req(
+                method, "/api/zones/default/prune",
+                headers={"Authorization": f"Bearer {prune_token}"}, cookie="",
+            )
+            self.assertEqual(status, 200, response)
 
         status, _, response = self.req(
             "GET",

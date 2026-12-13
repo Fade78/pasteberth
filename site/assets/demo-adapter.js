@@ -70,8 +70,15 @@ window.fetch=async function(url,options={}) {
  }
  const path=new URL(str,'https://demo.invalid').pathname,method=options.method||'GET';
  if(path==='/api/zones' && method==='GET'){refreshCounts();return json(state);}
- if(path==='/api/groups')return json({groups:state.groups});
- if(path==='/api/health')return json({status:'ok',demo:true});
+  if(path==='/api/groups')return json({groups:state.groups});
+  if(path==='/api/health')return json({status:'ok',demo:true});
+  const prune=path.match(/^\/api\/zones\/([^/]+)\/prune$/);
+  if(prune && (method==='GET'||method==='POST')){
+   const z=state.zones.find(i=>i.id===decodeURIComponent(prune[1]));if(!z)return error('unknown_zone','Unknown zone',404);
+   const names=[...z.items].sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.filename.localeCompare(a.filename)).slice(z.retain).map(i=>i.filename);
+   if(method==='POST'){for(const name of names)remove(z,name);refreshCounts();}
+   return json({zone:z.id,retain:z.retain,filenames:names});
+  }
  if(path==='/api/transfers' && method==='POST'){
   const b=JSON.parse(options.body),s=state.zones.find(z=>z.id===b.source_zone),t=state.zones.find(z=>z.id===b.target_zone);
   if(!s||!t||s===t||!['move','copy'].includes(b.mode))return error('invalid_request','Invalid demo transfer');

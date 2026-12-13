@@ -435,7 +435,7 @@ code, kbd {
 .zone-capacity-panel p { margin: 0; }
 .zone-capacity-panel p + p { margin-top: 0.35rem; }
 
-.zone-upload-btn {
+.zone-upload-btn, .zone-prune-btn {
   flex: 0 0 auto;
   padding: 0.28rem 0.65rem;
   border: 1px solid var(--line);
@@ -448,7 +448,13 @@ code, kbd {
 }
 
 .zone-upload-btn:hover { background: rgba(255, 255, 255, 0.14); }
-.zone-upload-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.zone-prune-btn {
+  border-color: rgba(255, 123, 114, 0.6);
+  background: rgba(180, 35, 30, 0.3);
+  color: #ffd7d3;
+}
+.zone-prune-btn:hover { background: rgba(180, 35, 30, 0.5); }
+.zone-upload-btn:disabled, .zone-prune-btn:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .zone-confirm-btn {
   flex: 0 0 auto;
@@ -861,7 +867,7 @@ code, kbd {
   outline-offset: 2px;
 }
 
-.zone-upload-btn:focus-visible {
+.zone-upload-btn:focus-visible, .zone-prune-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1436,7 +1442,7 @@ kbd {
   }
   .zone-head { display: flex; align-items: center; }
   .zone-select { gap: 0.4rem; }
-  .zone-upload-btn, .zone-confirm-btn { padding: 0.5rem 0.65rem; }
+  .zone-upload-btn, .zone-confirm-btn, .zone-prune-btn { padding: 0.5rem 0.65rem; }
   .zone-label { font-size: 0.9rem; }
   .zone-count { min-width: 44px; font-size: 0.7rem; }
   .drop-hint { padding: 0.6rem 0.8rem; font-size: 0.8rem; }
@@ -1470,7 +1476,7 @@ kbd {
 <header class="topbar">
   <h1 class="brand">
     <img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgICAgdmlld0JveD0iMCAwIDUxMiA1MTIiCiAgICAgcm9sZT0iaW1nIgogICAgIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+UGFzdGViZXJ0aDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPgogICAgQSBibHVlIGNsaXBib2FyZCBjb250YWluaW5nIHR3byBjb2xvcmVkIHpvbmVzIHdpdGggYmlkaXJlY3Rpb25hbCBhcnJvd3MsCiAgICByZXByZXNlbnRpbmcgYSBicmlkZ2UgYmV0d2VlbiBicm93c2VyIGFuZCBmaWxlc3lzdGVtIGNsaWVudHMuCiAgPC9kZXNjPgoKICA8ZyBmaWxsPSJub25lIgogICAgIHN0cm9rZT0iIzRkYTNmZiIKICAgICBzdHJva2Utd2lkdGg9IjI2IgogICAgIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICAgICBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0xNTAgMTE4CiAgICAgICAgICAgICBIMTA4CiAgICAgICAgICAgICBDODQgMTE4IDcwIDEzNCA3MCAxNTgKICAgICAgICAgICAgIFY0MDQKICAgICAgICAgICAgIEM3MCA0MjggODYgNDQ0IDExMCA0NDQKICAgICAgICAgICAgIEgzMjYKICAgICAgICAgICAgIEMzNTAgNDQ0IDM2NiA0MjggMzY2IDQwNAogICAgICAgICAgICAgVjM2MCIgLz4KICAgIDxwYXRoIGQ9Ik0zNjYgMjgyIFYyNTQiIC8+CiAgICA8cGF0aCBkPSJNMzY2IDE3NiBWMTU4CiAgICAgICAgICAgICBDMzY2IDEzNCAzNTAgMTE4IDMyNiAxMTgKICAgICAgICAgICAgIEgyODYiIC8+CiAgICA8cGF0aCBkPSJNMTUyIDExOAogICAgICAgICAgICAgVjkyCiAgICAgICAgICAgICBDMTUyIDYyIDE3NCA0MiAyMDQgNDIKICAgICAgICAgICAgIEgyMzIKICAgICAgICAgICAgIEMyNjIgNDIgMjg0IDYyIDI4NCA5MgogICAgICAgICAgICAgVjExOCIgLz4KICAgIDxwYXRoIGQ9Ik0xNTIgMTE4IEgyODQiIC8+CiAgPC9nPgoKICA8cmVjdCB4PSIxMDYiIHk9IjE3NCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjYzMzZDYwIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMjAzIEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y4ZGNlNCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAyMzIgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjhkY2U0IiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNMzE4IDIxNyBINDIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNjMzNkNjAiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNNDEwIDE3OCBMNDU2IDIxNyBMNDEwIDI1NiBaIiBmaWxsPSIjYzMzZDYwIiAvPgoKICA8cmVjdCB4PSIxMDYiIHk9IjI4NiIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjMzZjOThiIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMzE1IEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RkZjhlZCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAzNDQgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZGRmOGVkIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNNDU2IDMyOSBIMzUyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNmM5OGIiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNMzYyIDI5MCBMMzE4IDMyOSBMMzYyIDM2OCBaIiBmaWxsPSIjMzZjOThiIiAvPgo8L3N2Zz4K" alt="" aria-hidden="true">
-    Pasteberth <span class="brand-version">v2.1.38</span>
+    Pasteberth <span class="brand-version">v2.1.39</span>
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
@@ -1669,8 +1675,15 @@ window.fetch=async function(url,options={}) {
  }
  const path=new URL(str,'https://demo.invalid').pathname,method=options.method||'GET';
  if(path==='/api/zones' && method==='GET'){refreshCounts();return json(state);}
- if(path==='/api/groups')return json({groups:state.groups});
- if(path==='/api/health')return json({status:'ok',demo:true});
+  if(path==='/api/groups')return json({groups:state.groups});
+  if(path==='/api/health')return json({status:'ok',demo:true});
+  const prune=path.match(/^\/api\/zones\/([^/]+)\/prune$/);
+  if(prune && (method==='GET'||method==='POST')){
+   const z=state.zones.find(i=>i.id===decodeURIComponent(prune[1]));if(!z)return error('unknown_zone','Unknown zone',404);
+   const names=[...z.items].sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.filename.localeCompare(a.filename)).slice(z.retain).map(i=>i.filename);
+   if(method==='POST'){for(const name of names)remove(z,name);refreshCounts();}
+   return json({zone:z.id,retain:z.retain,filenames:names});
+  }
  if(path==='/api/transfers' && method==='POST'){
   const b=JSON.parse(options.body),s=state.zones.find(z=>z.id===b.source_zone),t=state.zones.find(z=>z.id===b.target_zone);
   if(!s||!t||s===t||!['move','copy'].includes(b.mode))return error('invalid_request','Invalid demo transfer');
@@ -3463,6 +3476,28 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     }
   }
 
+  async function pruneZone(zone) {
+    if (zone.busy || state.batchBusyZoneIds.has(zone.id)) {
+      toast("This zone is busy; try again shortly", "error");
+      return;
+    }
+    if (!window.confirm(
+      `Prune ${zone.label}? This permanently deletes the oldest managed files beyond the server's current retention limit.`
+    )) return;
+    state.batchBusyZoneIds.add(zone.id);
+    renderAll();
+    try {
+      const result = await api(`/api/zones/${encodeURIComponent(zone.id)}/prune`, { method: "POST" });
+      toast(`${result.filenames.length} files pruned`);
+    } catch (err) {
+      toast(`${err.message}; refresh the zone before retrying`, "error");
+    } finally {
+      state.batchBusyZoneIds.delete(zone.id);
+      await refresh();
+      renderAll();
+    }
+  }
+
   async function transferSelected(sourceZone, targetZoneId, items, mode) {
     const targetZone = state.zones.find(zone => zone.id === targetZoneId);
     if (!targetZone || targetZone.id === sourceZone.id || !items.length) return;
@@ -3811,7 +3846,17 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       setActive(zone.id);
       chooseFiles(zone.id);
     });
-    head.append(select, renderZoneCapacity(zone), renderZoneRetentionToggle(zone), uploadButton);
+    const pruneButton = document.createElement("button");
+    pruneButton.type = "button";
+    pruneButton.className = "zone-prune-btn danger-btn";
+    pruneButton.textContent = "Prune";
+    pruneButton.setAttribute("aria-label", `Prune ${zone.label}`);
+    pruneButton.disabled = zone.busy || state.batchBusyZoneIds.has(zone.id);
+    pruneButton.addEventListener("click", event => {
+      event.stopPropagation();
+      pruneZone(zone);
+    });
+    head.append(select, renderZoneCapacity(zone), pruneButton, renderZoneRetentionToggle(zone), uploadButton);
     el.appendChild(head);
 
     if (zone.busy) {
