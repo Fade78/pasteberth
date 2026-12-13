@@ -1,9 +1,10 @@
 # Pasteberth Documentation
 
 Stage and retrieve files across browsers, filesystems, tools, and working
-contexts. Choose a path below for the documented **2.1.33** runtime. Start with
+contexts. Choose a path below for the documented **2.1.34** runtime. Start with
 the task you need, then follow its links for exact options and guarantees.
-Changes in 2.1.33 defer UI updates during active menus and form controls. The
+Changes in 2.1.34 keep tab-layout `NEW` badges synchronized during polling and
+defer UI updates during active menus and form controls. The
 generic item API and version-aware external-consumer recipe are available since
 2.1.22.
 

@@ -2703,6 +2703,24 @@
     distributeTabZoneElements(main, elements, columnCount);
   }
 
+  function refreshTabZoneNewIndicator(zoneId) {
+    const link = grid.querySelector(`.tab-zone-link[data-zone="${CSS.escape(zoneId)}"]`);
+    const zone = state.zones.find(item => item.id === zoneId);
+    if (!link || !zone) return;
+    const badge = link.querySelector(".zone-new-badge");
+    if (hasNewItems(zoneId) && !badge) {
+      const next = createNewBadge();
+      next.classList.add("zone-new-badge");
+      link.appendChild(next);
+    } else if (!hasNewItems(zoneId)) {
+      badge?.remove();
+    }
+    link.setAttribute(
+      "aria-label",
+      `Select zone ${zone.label}${hasNewItems(zoneId) ? ", new files available" : ""}`,
+    );
+  }
+
   function reconcileActiveGroup() {
     const previous = state.activeGroupId;
     if (!state.groups.length) {
@@ -3174,6 +3192,7 @@
       const main = next.closest(".tab-zone-main");
       if (main) rebalanceTabZoneColumns(main);
     }
+    refreshTabZoneNewIndicator(zoneId);
   }
 
   function refreshUploadedZone(zoneId) {

@@ -2303,6 +2303,26 @@ test("synchronise un filesystem drop et conserve NEW jusqu'a la selection", asyn
     .toHaveAttribute("aria-label", "Select external.txt");
 });
 
+test("rafraîchit le badge NEW dans la liste des zones TAB", async ({ page }) => {
+  await page.clock.install();
+  await openApp(page);
+  await page.locator('.group-tab[data-group="Tabbed"]').click();
+  const defaultLink = page.locator('.tab-zone-link[data-zone="default"]');
+  await expect(page.locator(".zone")).toHaveCount(0);
+
+  await uploadExternalFile(page);
+  await page.clock.fastForward(10_000);
+  await expect(defaultLink.locator(".zone-new-badge")).toHaveCount(1);
+
+  await defaultLink.click();
+  const thumbnail = page.locator(
+    '.tab-zone-main .zone[data-zone="default"] .thumb-wrap[data-item-id="external.txt"]',
+  );
+  await expect(thumbnail.locator(".new-badge")).toHaveCount(1);
+  await thumbnail.click();
+  await expect(defaultLink.locator(".zone-new-badge")).toHaveCount(0);
+});
+
 test("supprime une image depuis la carte", async ({ page }) => {  await openApp(page);
   const defaultZone = page.locator('[data-zone="default"]');
   await defaultZone.getByRole("button", { name: "Select zone Default" }).click();

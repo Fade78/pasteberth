@@ -1,13 +1,13 @@
 {
   "site_version": "2.1",
-  "runtime_version": "2.1.33",
-  "source_commit": "7062b30d4cc8827c74e5d3ed5c44d40fb814233f",
+  "runtime_version": "2.1.34",
+  "source_commit": "163d862b5861530c49ebf5bbfd36587f55815241",
   "note": "Commit is context; file hashes pin the actual working-tree bytes.",
   "frontend": [
     {
       "file": "assets/product/app.js",
       "source": "PasteBerth/runtime/static/app.js",
-      "sha256": "a936dcf1012a22c83ede346b44a39f7d21d5b97748da0bea1741202c30f7ba79"
+      "sha256": "af821502d1e597839866505cd2b10dc0263a21949e37523d9f26e790f6527063"
     },
     {
       "file": "assets/product/style.css",

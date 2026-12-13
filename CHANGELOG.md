@@ -4,6 +4,13 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.34] - 2026-12-13
+
+### Interface Refresh
+
+- refresh the `NEW` badge in the tab-zone list as new files arrive and when they
+  are selected, without rebuilding the whole interface;
+
 ## [2.1.33] - 2026-12-12
 
 ### Interface Refresh
