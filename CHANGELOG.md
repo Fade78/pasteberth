@@ -4,6 +4,14 @@ This file records user-visible changes to Pasteberth.
 
 ## [Unreleased]
 
+## [2.1.40] - 2026-12-16
+
+### Interface
+
+- show a note icon on index items that have a comment;
+- preserve the content index scroll position when selecting items, including in
+  tab layouts.
+
 ## [2.1.39] - 2026-12-13
 
 ### Retention Cleanup

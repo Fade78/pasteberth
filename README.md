@@ -133,11 +133,12 @@ Start with [project zones](docs/recipes/project-zones.md), or follow
 
 ## Quick Start
 
-The documented runtime is **2.1.39**, officially supported on **Linux** with
+The documented runtime is **2.1.40**, officially supported on **Linux** with
 **Python 3.11+** and a supported local filesystem. It has no third-party Python
 runtime dependency.
 
-Since `2.1.39`, `prune` applies the server's retention target manually; see
+Since `2.1.40`, commented items have an icon in the content index. Since
+`2.1.39`, `prune` applies the server's retention target manually; see
 [Prune zones](docs/reference/cli.md#prune-zones). Since `2.1.38`, tab groups remember their open zones during the browser-tab
 session. Since `2.1.37`, `S` opens a zone search with wildcards and typo tolerance; see
 [Choose a Zone](docs/using-pasteberth.md#choose-a-zone). The interface also
@@ -163,7 +164,7 @@ memory adapter, not production authentication or storage.
 For a first local runtime trial:
 
 ```sh
-git clone --branch v2.1.39 --depth 1 https://github.com/Fade78/pasteberth.git
+git clone --branch v2.1.40 --depth 1 https://github.com/Fade78/pasteberth.git
 cd pasteberth
 ./PasteBerth/pasteberth
 ```
@@ -189,7 +190,7 @@ directory is independent of the documentation and development tooling.
 - **Retention, not archiving:** history covers currently managed files; a stable filename is not versioning or permanent retention.
 - **Clipboard limits:** supported content can be copied; normal HTML copying is sanitized, but explicit raw-HTML copying and downloads preserve original content.
 
-| Area | 2.1.39 support |
+| Area | 2.1.40 support |
 |---|---|
 | Server | Linux, Python 3.11 or newer |
 | Storage | Local filesystem with required backend capabilities |

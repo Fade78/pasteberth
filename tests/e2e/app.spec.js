@@ -451,9 +451,17 @@ test.describe("timestamps", () => {
     await expect(zone.locator(".thumb-wrap")).toHaveAttribute("title", /Comment: edited/);
     await expect(zone.locator(".new-badge")).toHaveCount(0);
 
-    await mockItems(page, [{ ...item, sha256: "b".repeat(64), etag: '"version-b"' }]);
+    await mockItems(page, [{
+      ...item, sha256: "b".repeat(64), etag: '"version-b"',
+      marked: true, comment: "A note",
+    }]);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(zone.locator(".thumb-wrap .new-badge")).toHaveCount(1);
+    await expect(zone.locator(".thumb-wrap .mark-indicator")).toHaveCount(1);
+    await expect(zone.locator(".thumb-wrap .comment-indicator")).toHaveCount(1);
+    await expect(zone.locator(".thumb-wrap")).toHaveAttribute(
+      "aria-label", "Select stable.bin, new, marked, has comment",
+    );
   });
 
   test("limite l'index de contenu avec un défilement interne", async ({ page }) => {
@@ -496,6 +504,48 @@ test.describe("timestamps", () => {
     await page.setViewportSize({ width: 500, height: 800 });
     await expect(thumbs).toHaveCSS("max-height", "132px");
   });
+
+  for (const layout of ["area", "tab"]) {
+    test(`garde le défilement de l'index pendant la sélection en vue ${layout}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await mockItems(page, Array.from({ length: 30 }, (_, index) => ({
+        filename: `item-${index}.txt`,
+        created_at: "2026-01-01T12:00:00Z",
+      })));
+      await openApp(page);
+      if (layout === "tab") {
+        await page.locator('.group-tab[data-group="Tabbed"]').click();
+        await page.locator('.tab-zone-link[data-zone="default"]').click();
+      }
+      const zone = page.locator('.zone[data-zone="default"]');
+      const thumbs = zone.locator(".thumbs");
+      const scrollTop = await thumbs.evaluate(element => {
+        element.scrollTop = element.scrollHeight;
+        return element.scrollTop;
+      });
+      expect(scrollTop).toBeGreaterThan(0);
+      const visibleId = await thumbs.evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        return [...element.querySelectorAll(".thumb-wrap")].find(button => {
+          const rect = button.getBoundingClientRect();
+          return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+        })?.dataset.itemId;
+      });
+      expect(visibleId).toBeTruthy();
+      expect(visibleId).not.toBe("item-29.txt");
+      const item = zone.locator(`.thumb-wrap[data-item-id="${visibleId}"]`);
+      await item.click();
+      await expect(zone.locator(".fname")).toHaveText(visibleId);
+      await expect.poll(() => thumbs.evaluate(element => element.scrollTop)).toBe(scrollTop);
+      await expect(item).toBeFocused();
+      await item.press("Enter");
+      await expect(item).toBeFocused();
+      await expect.poll(() => thumbs.evaluate(element => element.scrollTop)).toBe(scrollTop);
+      await zone.locator('.thumb-wrap[data-item-id="item-29.txt"]').click({ modifiers: ["Control"] });
+      await expect(zone.locator(".bulk-summary")).toHaveText("2 files selected");
+      await expect.poll(() => thumbs.evaluate(element => element.scrollTop)).toBe(scrollTop);
+    });
+  }
 
   test("garde l'index fixe au-dessus des commandes entre deux types d'objets", async ({ page }) => {
     await mockItems(page, [
@@ -2535,6 +2585,64 @@ test("un rafraîchissement différé ne rétablit pas un ancien commentaire", as
   await expect(zone.locator(".comment-text")).toHaveText("new note");
   await page.waitForTimeout(100);
   await expect(zone.locator(".comment-text")).toHaveText("new note");
+});
+
+test("l'index indique les commentaires sans masquer les autres marqueurs", async ({ page }) => {
+  await uploadNamedItem(page, "default", "note.txt", "note");
+  await uploadNamedItem(page, "default", "plain.txt", "plain");
+  expect((await page.request.patch("/api/zones/default/items/note.txt/comment", {
+    data: { comment: "Existing note" },
+  })).status()).toBe(200);
+  expect((await page.request.patch("/api/zones/default/items/note.txt/mark", {
+    data: { marked: true },
+  })).status()).toBe(200);
+  await openApp(page);
+  const zone = page.locator('.zone[data-zone="default"]');
+  const note = zone.locator('.thumb-wrap[data-item-id="note.txt"]');
+  const plain = zone.locator('.thumb-wrap[data-item-id="plain.txt"]');
+  await expect(note.locator(".comment-indicator")).toHaveCount(1);
+  await expect(note.locator(".mark-indicator")).toHaveCount(1);
+  await expect(note).toHaveAttribute("aria-label", "Select note.txt, marked, has comment");
+  await expect(note).toHaveAttribute("title", /Comment: Existing note/);
+  await expect(plain.locator(".comment-indicator")).toHaveCount(0);
+  const boxes = await note.evaluate(button => {
+    const bounds = node => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+    };
+    return {
+      item: bounds(button),
+      comment: bounds(button.querySelector(".comment-indicator")),
+      mark: bounds(button.querySelector(".mark-indicator")),
+    };
+  });
+  expect(boxes.comment.right).toBeLessThan(boxes.item.right);
+  expect(boxes.comment.bottom).toBeLessThan(boxes.item.bottom);
+  expect(boxes.comment.left).toBeGreaterThan(boxes.mark.right);
+  expect(boxes.comment.top).toBeGreaterThan(boxes.mark.bottom);
+
+  await plain.click();
+  await zone.getByRole("button", { name: "Comment for plain.txt" }).click();
+  let input = zone.getByRole("textbox", { name: "Comment for plain.txt" });
+  await input.fill("Added note");
+  await input.press("Control+Enter");
+  await expect(plain.locator(".comment-indicator")).toHaveCount(1);
+  await expect(plain).toHaveAttribute("aria-label", "Select plain.txt, has comment");
+
+  await zone.getByRole("button", { name: "Edit comment for plain.txt" }).click();
+  input = zone.getByRole("textbox", { name: "Comment for plain.txt" });
+  await input.fill("");
+  await input.press("Control+Enter");
+  await expect(plain.locator(".comment-indicator")).toHaveCount(0);
+  await expect(plain).toHaveAttribute("aria-label", "Select plain.txt");
+
+  expect((await page.request.patch("/api/zones/default/items/note.txt/comment", {
+    data: { comment: "" },
+  })).status()).toBe(200);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(note.locator(".comment-indicator")).toHaveCount(0);
+  await expect(note.locator(".mark-indicator")).toHaveCount(1);
+  await expect(note).toHaveAttribute("aria-label", "Select note.txt, marked");
 });
 
 test("marque toute une sélection mixte puis la démarque", async ({ page }) => {

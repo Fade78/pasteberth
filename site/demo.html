@@ -1154,6 +1154,40 @@ dialog.zone-search-dialog {
   pointer-events: none;
 }
 
+.thumb-wrap > .comment-indicator {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid #6f5000;
+  border-radius: 2px;
+  background: #ffe479;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.comment-indicator::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 6px;
+  height: 1px;
+  background: #765900;
+  box-shadow: 0 3px #765900;
+}
+
+.comment-indicator::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  border-top: 6px solid #fff4bd;
+  border-left: 6px solid #b98d21;
+}
+
 #marked-list {
   max-height: 50vh;
   overflow: auto;
@@ -1476,7 +1510,7 @@ kbd {
 <header class="topbar">
   <h1 class="brand">
     <img class="brand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciCiAgICAgdmlld0JveD0iMCAwIDUxMiA1MTIiCiAgICAgcm9sZT0iaW1nIgogICAgIGFyaWEtbGFiZWxsZWRieT0idGl0bGUgZGVzYyI+CiAgPHRpdGxlIGlkPSJ0aXRsZSI+UGFzdGViZXJ0aDwvdGl0bGU+CiAgPGRlc2MgaWQ9ImRlc2MiPgogICAgQSBibHVlIGNsaXBib2FyZCBjb250YWluaW5nIHR3byBjb2xvcmVkIHpvbmVzIHdpdGggYmlkaXJlY3Rpb25hbCBhcnJvd3MsCiAgICByZXByZXNlbnRpbmcgYSBicmlkZ2UgYmV0d2VlbiBicm93c2VyIGFuZCBmaWxlc3lzdGVtIGNsaWVudHMuCiAgPC9kZXNjPgoKICA8ZyBmaWxsPSJub25lIgogICAgIHN0cm9rZT0iIzRkYTNmZiIKICAgICBzdHJva2Utd2lkdGg9IjI2IgogICAgIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIKICAgICBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDxwYXRoIGQ9Ik0xNTAgMTE4CiAgICAgICAgICAgICBIMTA4CiAgICAgICAgICAgICBDODQgMTE4IDcwIDEzNCA3MCAxNTgKICAgICAgICAgICAgIFY0MDQKICAgICAgICAgICAgIEM3MCA0MjggODYgNDQ0IDExMCA0NDQKICAgICAgICAgICAgIEgzMjYKICAgICAgICAgICAgIEMzNTAgNDQ0IDM2NiA0MjggMzY2IDQwNAogICAgICAgICAgICAgVjM2MCIgLz4KICAgIDxwYXRoIGQ9Ik0zNjYgMjgyIFYyNTQiIC8+CiAgICA8cGF0aCBkPSJNMzY2IDE3NiBWMTU4CiAgICAgICAgICAgICBDMzY2IDEzNCAzNTAgMTE4IDMyNiAxMTgKICAgICAgICAgICAgIEgyODYiIC8+CiAgICA8cGF0aCBkPSJNMTUyIDExOAogICAgICAgICAgICAgVjkyCiAgICAgICAgICAgICBDMTUyIDYyIDE3NCA0MiAyMDQgNDIKICAgICAgICAgICAgIEgyMzIKICAgICAgICAgICAgIEMyNjIgNDIgMjg0IDYyIDI4NCA5MgogICAgICAgICAgICAgVjExOCIgLz4KICAgIDxwYXRoIGQ9Ik0xNTIgMTE4IEgyODQiIC8+CiAgPC9nPgoKICA8cmVjdCB4PSIxMDYiIHk9IjE3NCIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjYzMzZDYwIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMjAzIEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Y4ZGNlNCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAyMzIgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjhkY2U0IiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNMzE4IDIxNyBINDIwIiBmaWxsPSJub25lIiBzdHJva2U9IiNjMzNkNjAiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNNDEwIDE3OCBMNDU2IDIxNyBMNDEwIDI1NiBaIiBmaWxsPSIjYzMzZDYwIiAvPgoKICA8cmVjdCB4PSIxMDYiIHk9IjI4NiIgd2lkdGg9IjIxMiIgaGVpZ2h0PSI4NiIgcng9IjIyIiBmaWxsPSIjMzZjOThiIiAvPgogIDxwYXRoIGQ9Ik0xMzYgMzE1IEgyNDYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RkZjhlZCIgc3Ryb2tlLXdpZHRoPSIxNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuOTUiIC8+CiAgPHBhdGggZD0iTTEzNiAzNDQgSDIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZGRmOGVkIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43MiIgLz4KICA8cGF0aCBkPSJNNDU2IDMyOSBIMzUyIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNmM5OGIiIHN0cm9rZS13aWR0aD0iMjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgLz4KICA8cGF0aCBkPSJNMzYyIDI5MCBMMzE4IDMyOSBMMzYyIDM2OCBaIiBmaWxsPSIjMzZjOThiIiAvPgo8L3N2Zz4K" alt="" aria-hidden="true">
-    Pasteberth <span class="brand-version">v2.1.39</span>
+    Pasteberth <span class="brand-version">v2.1.40</span>
   </h1>
   <div class="topbar-right">
     <span id="status" class="status" role="status"><span class="dot"></span><span id="status-text">connecting…</span></span>
@@ -3298,6 +3332,13 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     return marker;
   }
 
+  function createCommentIndicator() {
+    const indicator = document.createElement("span");
+    indicator.className = "comment-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    return indicator;
+  }
+
   function populateMarkedList() {
     markedList.replaceChildren();
     for (const zone of state.zones) {
@@ -4207,7 +4248,8 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       wrap.setAttribute("aria-pressed", String(selectedIds.has(item.id)));
       wrap.setAttribute(
         "aria-label",
-        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}${item.marked ? ", marked" : ""}`,
+        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}`
+          + `${item.marked ? ", marked" : ""}${item.comment ? ", has comment" : ""}`,
       );
       wrap.title = itemDetails(zoneId, item);
       wrap.dataset.itemId = item.id;
@@ -4227,6 +4269,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       }
       if (isNewItem(zoneId, item.id)) wrap.appendChild(createNewBadge());
       if (item.marked) wrap.appendChild(createMarkIndicator());
+      if (item.comment) wrap.appendChild(createCommentIndicator());
       row.appendChild(wrap);
     }
     index.append(title, row);
@@ -4758,7 +4801,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     if (active?.isConnected && typeof active.focus === "function") active.focus();
   }
 
-  function restoreGridFocus(descriptor) {
+  function restoreGridFocus(descriptor, { preventScroll = false } = {}) {
     if (!descriptor) return;
     const candidates = grid.querySelectorAll("button, select, textarea, input, [tabindex]");
     for (const candidate of candidates) {
@@ -4768,7 +4811,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       if (!owner || owner.dataset.zone !== descriptor.zoneId) continue;
       const item = candidate.closest("[data-item-id]");
       if ((item?.dataset.itemId || null) !== descriptor.itemId) continue;
-      candidate.focus();
+      candidate.focus({ preventScroll });
       return;
     }
     if (descriptor.focusType === "comment") {
@@ -4776,7 +4819,7 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
         `.zone[data-zone="${CSS.escape(descriptor.zoneId)}"] `
           + `.latest[data-item-id="${CSS.escape(descriptor.itemId)}"] .comment-btn`,
       );
-      if (button) button.focus();
+      if (button) button.focus({ preventScroll });
     }
   }
 
@@ -4883,7 +4926,10 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
     );
     const columnHeights = Array.from({ length: columnCount }, () => 0);
     main.style.removeProperty("grid-template-columns");
-    main.replaceChildren(...elements);
+    if (main.children.length !== elements.length
+      || elements.some((element, index) => main.children[index] !== element)) {
+      main.replaceChildren(...elements);
+    }
     for (const zone of elements) {
       const columnIndex = columnHeights.indexOf(Math.min(...columnHeights));
       zone.style.position = "absolute";
@@ -4917,10 +4963,12 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       delete main.dataset.columnCount;
       return;
     }
+    const scrollTops = captureThumbScrollTops();
     const focus = captureGridFocus();
     const columns = tabZoneColumnCount(main, zones.length);
     distributeTabZoneElements(main, zones, columns);
-    restoreGridFocus(focus);
+    restoreThumbScrollTops(scrollTops);
+    restoreGridFocus(focus, { preventScroll: true });
   }
 
   function scheduleTabZoneRebalance(main) {
@@ -5433,13 +5481,14 @@ window.addEventListener('pagehide',()=>{for(const url of objectURLs)URL.revokeOb
       const externalFocus = captureExternalFocus();
       if (preserveCommentDraft) captureCommentDrafts();
       const oldThumbs = old.querySelector(".thumbs");
+      const scrollTop = oldThumbs?.scrollTop;
       const next = renderZone(zone);
-      const nextThumbs = next.querySelector(".thumbs");
-      if (oldThumbs && nextThumbs) nextThumbs.scrollTop = oldThumbs.scrollTop;
       tabZoneResizeObserver?.unobserve(old);
       old.replaceWith(next);
+      const nextThumbs = next.querySelector(".thumbs");
+      if (scrollTop != null && nextThumbs) nextThumbs.scrollTop = scrollTop;
       restoreCommentDrafts();
-      restoreGridFocus(focus);
+      restoreGridFocus(focus, { preventScroll: true });
       restoreExternalFocus(externalFocus);
       const main = next.closest(".tab-zone-main");
       if (main) rebalanceTabZoneColumns(main);

@@ -1146,6 +1146,40 @@ dialog.zone-search-dialog {
   pointer-events: none;
 }
 
+.thumb-wrap > .comment-indicator {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid #6f5000;
+  border-radius: 2px;
+  background: #ffe479;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.comment-indicator::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 6px;
+  height: 1px;
+  background: #765900;
+  box-shadow: 0 3px #765900;
+}
+
+.comment-indicator::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  border-top: 6px solid #fff4bd;
+  border-left: 6px solid #b98d21;
+}
+
 #marked-list {
   max-height: 50vh;
   overflow: auto;

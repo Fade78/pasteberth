@@ -1528,6 +1528,13 @@
     return marker;
   }
 
+  function createCommentIndicator() {
+    const indicator = document.createElement("span");
+    indicator.className = "comment-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    return indicator;
+  }
+
   function populateMarkedList() {
     markedList.replaceChildren();
     for (const zone of state.zones) {
@@ -2437,7 +2444,8 @@
       wrap.setAttribute("aria-pressed", String(selectedIds.has(item.id)));
       wrap.setAttribute(
         "aria-label",
-        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}${item.marked ? ", marked" : ""}`,
+        `Select ${item.filename}${newAccessibleSuffix(zoneId, item.id)}`
+          + `${item.marked ? ", marked" : ""}${item.comment ? ", has comment" : ""}`,
       );
       wrap.title = itemDetails(zoneId, item);
       wrap.dataset.itemId = item.id;
@@ -2457,6 +2465,7 @@
       }
       if (isNewItem(zoneId, item.id)) wrap.appendChild(createNewBadge());
       if (item.marked) wrap.appendChild(createMarkIndicator());
+      if (item.comment) wrap.appendChild(createCommentIndicator());
       row.appendChild(wrap);
     }
     index.append(title, row);
@@ -2988,7 +2997,7 @@
     if (active?.isConnected && typeof active.focus === "function") active.focus();
   }
 
-  function restoreGridFocus(descriptor) {
+  function restoreGridFocus(descriptor, { preventScroll = false } = {}) {
     if (!descriptor) return;
     const candidates = grid.querySelectorAll("button, select, textarea, input, [tabindex]");
     for (const candidate of candidates) {
@@ -2998,7 +3007,7 @@
       if (!owner || owner.dataset.zone !== descriptor.zoneId) continue;
       const item = candidate.closest("[data-item-id]");
       if ((item?.dataset.itemId || null) !== descriptor.itemId) continue;
-      candidate.focus();
+      candidate.focus({ preventScroll });
       return;
     }
     if (descriptor.focusType === "comment") {
@@ -3006,7 +3015,7 @@
         `.zone[data-zone="${CSS.escape(descriptor.zoneId)}"] `
           + `.latest[data-item-id="${CSS.escape(descriptor.itemId)}"] .comment-btn`,
       );
-      if (button) button.focus();
+      if (button) button.focus({ preventScroll });
     }
   }
 
@@ -3113,7 +3122,10 @@
     );
     const columnHeights = Array.from({ length: columnCount }, () => 0);
     main.style.removeProperty("grid-template-columns");
-    main.replaceChildren(...elements);
+    if (main.children.length !== elements.length
+      || elements.some((element, index) => main.children[index] !== element)) {
+      main.replaceChildren(...elements);
+    }
     for (const zone of elements) {
       const columnIndex = columnHeights.indexOf(Math.min(...columnHeights));
       zone.style.position = "absolute";
@@ -3147,10 +3159,12 @@
       delete main.dataset.columnCount;
       return;
     }
+    const scrollTops = captureThumbScrollTops();
     const focus = captureGridFocus();
     const columns = tabZoneColumnCount(main, zones.length);
     distributeTabZoneElements(main, zones, columns);
-    restoreGridFocus(focus);
+    restoreThumbScrollTops(scrollTops);
+    restoreGridFocus(focus, { preventScroll: true });
   }
 
   function scheduleTabZoneRebalance(main) {
@@ -3663,13 +3677,14 @@
       const externalFocus = captureExternalFocus();
       if (preserveCommentDraft) captureCommentDrafts();
       const oldThumbs = old.querySelector(".thumbs");
+      const scrollTop = oldThumbs?.scrollTop;
       const next = renderZone(zone);
-      const nextThumbs = next.querySelector(".thumbs");
-      if (oldThumbs && nextThumbs) nextThumbs.scrollTop = oldThumbs.scrollTop;
       tabZoneResizeObserver?.unobserve(old);
       old.replaceWith(next);
+      const nextThumbs = next.querySelector(".thumbs");
+      if (scrollTop != null && nextThumbs) nextThumbs.scrollTop = scrollTop;
       restoreCommentDrafts();
-      restoreGridFocus(focus);
+      restoreGridFocus(focus, { preventScroll: true });
       restoreExternalFocus(externalFocus);
       const main = next.closest(".tab-zone-main");
       if (main) rebalanceTabZoneColumns(main);

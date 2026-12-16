@@ -105,6 +105,8 @@ make a later return easier: "Use the second worksheet; totals exclude tax."
 Save with the form button or `Ctrl+Enter` / `Command+Enter`; an empty comment
 clears the note. Default limits are 280 Unicode characters and 1 KiB of UTF-8,
 with unsafe code points rejected; operators can configure the limits.
+**Since `2.1.40`:** an item with a comment shows a note icon at the bottom right of
+its content-index thumbnail; its tooltip also includes the comment.
 
 Comments accompany artifacts. They do not assign work, trigger execution, or
 record an approval process.

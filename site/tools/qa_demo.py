@@ -145,6 +145,20 @@ class DemoTests(unittest.IsolatedAsyncioTestCase):
         after = len((await self.page.evaluate("demoTest.zones()"))[0]["items"])
         self.assertEqual(after, before)
 
+    async def test_comment_indicator_updates_in_demo(self):
+        zone = "atlas-ignoredbygit-exchange"
+        item = self.page.locator(f'.zone[data-zone="{zone}"] .thumb-wrap[data-item-id="atlas.png"]')
+        self.assertEqual(await item.locator(".comment-indicator").count(), 0)
+        status = await self.page.evaluate('''async zone => (
+          await fetch(`/api/zones/${zone}/items/atlas.png/comment`, {
+            method:"PATCH", body:JSON.stringify({comment:"Demo note"})
+          })
+        ).status''', zone)
+        self.assertEqual(status, 200)
+        await self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        await item.locator(".comment-indicator").wait_for()
+        self.assertIn("has comment", await item.get_attribute("aria-label"))
+
     async def test_generic_seed_content_has_no_digest_authority(self):
         result = await self.page.evaluate('''async () => {
           const zones=await demoTest.zones(), reads=[];
